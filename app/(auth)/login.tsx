@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   StyleSheet,
   Text,
@@ -11,7 +11,7 @@ import {
   ActivityIndicator,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useRouter } from 'expo-router';
+import { useRouter, useLocalSearchParams } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { Colors, Spacing, BorderRadius, Shadows } from '@/constants/Theme';
 import { Input } from '@/components/Input';
@@ -28,6 +28,7 @@ type ResetStep = 'method' | 'otp_sent' | 'sq_ask' | 'sq_otp' | 'success';
 
 export default function LoginScreen() {
   const router = useRouter();
+  const { reset_mode } = useLocalSearchParams<{ reset_mode?: string }>();
   const {
     login,
     loginWithGoogle,
@@ -67,6 +68,13 @@ export default function LoginScreen() {
   const [resetLoading, setResetLoading] = useState(false);
   const [resetError, setResetError] = useState('');
   const [resetSuccess, setResetSuccess] = useState('');
+
+  useEffect(() => {
+    if (reset_mode === 'direct') {
+      setResetVisible(true);
+      setResetStep('method');
+    }
+  }, [reset_mode]);
 
   // ── Login validation ────────────────────────────────────────────────────────
   const validate = () => {

@@ -17,21 +17,45 @@ import { useSyncedOrders } from '@/context/SyncContext';
 
 export default function ProviderDashboardScreen() {
   const router = useRouter();
-  const { user, profile, providerData, toggleAvailability } = useAuth();
+  const { user, profile, providerData, toggleAvailability, isRoot } = useAuth();
   const currentProviderId = user?.id || profile?.id || 'prov-1';
   const { orders } = useSyncedOrders();
 
   const isAvailable = providerData?.is_available ?? true;
   const trade = providerData?.trade || 'Home Services Technician';
+  const providerTrade = trade.toLowerCase();
 
-  const newRequests = orders.filter((o) =>
-    o.status === 'pending' && (!o.provider_id || o.provider_id === currentProviderId)
+  const newRequests = orders.filter((o) => {
+    if (o.status !== 'pending') return false;
+    if (o.provider_id && o.provider_id !== currentProviderId) return false;
+    if ((o.declined_provider_ids || []).includes(currentProviderId)) return false;
+    if (
+      !isRoot &&
+      providerTrade !== 'home services technician' &&
+      !providerTrade.includes('all trades') &&
+      o.category &&
+      o.category.toLowerCase() !== providerTrade
+    ) {
+      return false;
+    }
+    return true;
+  });
+
+  const activeJobs = orders.filter(
+    (o) =>
+      (o.status === 'in_progress' || o.status === 'accepted') &&
+      o.provider_id === currentProviderId
   );
 
-  const activeJobs = orders.filter((o) =>
-    (o.status === 'in_progress' || o.status === 'accepted') &&
-    (!o.provider_id || o.provider_id === currentProviderId)
+  const completedJobs = orders.filter(
+    (o) => o.status === 'completed' && o.provider_id === currentProviderId
   );
+
+  const totalEarnings = completedJobs.reduce((sum, job) => sum + (Number(job.amount) || 0), 0);
+  const formattedEarnings =
+    totalEarnings >= 1000
+      ? `Rs. ${(totalEarnings / 1000).toFixed(totalEarnings % 1000 === 0 ? 0 : 1)}k`
+      : `Rs. ${totalEarnings.toLocaleString()}`;
 
   const latestPending = newRequests[0];
 
@@ -103,16 +127,16 @@ export default function ProviderDashboardScreen() {
             <View style={[styles.statIconBox, { backgroundColor: '#FEF3C7' }]}>
               <Ionicons name="star" size={20} color={Colors.warning} />
             </View>
-            <Text style={styles.statValue}>{providerData?.rating || '4.9'} ★</Text>
-            <Text style={styles.statLabel}>Rating ({providerData?.rating_count || 24})</Text>
+            <Text style={styles.statValue}>{(providerData?.rating ?? 5.0).toFixed(1)} ★</Text>
+            <Text style={styles.statLabel}>Rating ({providerData?.rating_count ?? 0})</Text>
           </View>
 
           <View style={[styles.statBox, Shadows.card]}>
             <View style={[styles.statIconBox, { backgroundColor: '#EDE9FE' }]}>
               <Ionicons name="cash" size={20} color="#7C3AED" />
             </View>
-            <Text style={styles.statValue}>Rs. 42k</Text>
-            <Text style={styles.statLabel}>This Month</Text>
+            <Text style={styles.statValue}>{formattedEarnings}</Text>
+            <Text style={styles.statLabel}>Earned ({completedJobs.length} jobs)</Text>
           </View>
         </View>
 

@@ -58,7 +58,7 @@ export default function CustomerHomeScreen() {
             </View>
             <Text style={styles.promoTitle}>Need an Emergency Fix?</Text>
             <Text style={styles.promoSubtitle}>
-              Get a verified technician at your doorstep within 45 minutes in Lahore, Karachi & Islamabad.
+              Get a verified technician at your doorstep within 45 minutes in Rawalpindi, Islamabad, Lahore & Karachi.
             </Text>
             <TouchableOpacity
               style={styles.promoButton}

@@ -23,14 +23,14 @@ export default function ProviderJobsScreen() {
 
   const [activeTab, setActiveTab] = useState<'ongoing' | 'completed'>('ongoing');
 
-  const ongoingJobs = orders.filter((o) =>
-    (o.status === 'in_progress' || o.status === 'accepted') &&
-    (!o.provider_id || o.provider_id === currentProviderId)
+  const ongoingJobs = orders.filter(
+    (o) =>
+      (o.status === 'in_progress' || o.status === 'accepted') &&
+      o.provider_id === currentProviderId
   );
 
-  const completedJobs = orders.filter((o) =>
-    o.status === 'completed' &&
-    (!o.provider_id || o.provider_id === currentProviderId)
+  const completedJobs = orders.filter(
+    (o) => o.status === 'completed' && o.provider_id === currentProviderId
   );
 
   const displayedJobs = activeTab === 'ongoing' ? ongoingJobs : completedJobs;
@@ -166,8 +166,8 @@ export default function ProviderJobsScreen() {
                     </TouchableOpacity>
                   ) : (
                     <View style={styles.ratedPill}>
-                      <Ionicons name="star" size={14} color="#D97706" />
-                      <Text style={styles.ratedText}>5.0 ★ Completed</Text>
+                      <Ionicons name="checkmark-circle" size={14} color="#15803D" />
+                      <Text style={styles.ratedText}>Completed</Text>
                     </View>
                   )}
                 </View>

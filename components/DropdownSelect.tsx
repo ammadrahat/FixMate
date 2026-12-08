@@ -121,16 +121,6 @@ export function DropdownSelect({
       return;
     }
 
-    if (
-      allowCustomInput &&
-      (item.label.toLowerCase().includes('custom') ||
-        item.label.toLowerCase().includes('other'))
-    ) {
-      setIsAddingCustom(true);
-      setNewCustomInput('');
-      return;
-    }
-
     setIsCustomSelected(false);
     setIsAddingCustom(false);
     onSelect(item.label);
@@ -278,7 +268,7 @@ export function DropdownSelect({
                   color={Colors.primary}
                 />
                 <Text style={styles.modalTitle}>
-                  {isAddingCustom ? 'Add Custom City' : label}
+                  {isAddingCustom ? `Add Custom ${label}` : label}
                 </Text>
               </View>
               <TouchableOpacity

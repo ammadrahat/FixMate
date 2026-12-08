@@ -10,6 +10,7 @@ import {
   TextInput,
   KeyboardAvoidingView,
   Platform,
+  Image,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
@@ -47,13 +48,13 @@ export default function CustomerProfileScreen() {
   // Address edit state
   const [addressModalVisible, setAddressModalVisible] = useState(false);
   const [editAddress, setEditAddress] = useState(profile?.address || '');
-  const [editCity, setEditCity] = useState(profile?.city || 'Lahore');
+  const [editCity, setEditCity] = useState(profile?.city || 'Rawalpindi');
   const [addressError, setAddressError] = useState('');
   const [savingAddress, setSavingAddress] = useState(false);
 
   const handleOpenAddressModal = () => {
     setEditAddress(profile?.address || '');
-    setEditCity(profile?.city || 'Lahore');
+    setEditCity(profile?.city || 'Rawalpindi');
     setAddressError('');
     setAddressModalVisible(true);
   };
@@ -107,16 +108,20 @@ export default function CustomerProfileScreen() {
         {/* User Card */}
         <View style={[styles.profileCard, Shadows.card]}>
           <View style={styles.avatarCircle}>
-            <Text style={styles.avatarInitials}>
-              {profile?.full_name
-                ? profile.full_name
-                    .split(' ')
-                    .map((n) => n[0])
-                    .join('')
-                    .substring(0, 2)
-                    .toUpperCase()
-                : 'FM'}
-            </Text>
+            {profile?.avatar_url ? (
+              <Image source={{ uri: profile.avatar_url }} style={styles.avatarImage} />
+            ) : (
+              <Text style={styles.avatarInitials}>
+                {profile?.full_name
+                  ? profile.full_name
+                      .split(' ')
+                      .map((n) => n[0])
+                      .join('')
+                      .substring(0, 2)
+                      .toUpperCase()
+                  : 'FM'}
+              </Text>
+            )}
           </View>
 
           <View style={styles.profileInfo}>
@@ -383,6 +388,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     marginRight: Spacing.md,
+    overflow: 'hidden',
+  },
+  avatarImage: {
+    width: 60,
+    height: 60,
+    borderRadius: 30,
   },
   avatarInitials: {
     fontSize: 22,

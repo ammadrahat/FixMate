@@ -7,6 +7,7 @@ import {
   TouchableOpacity,
   Switch,
   Alert,
+  Image,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
@@ -43,9 +44,12 @@ export default function ProviderProfileScreen() {
   };
 
   const trade = providerData?.trade || 'Electrician';
-  const experienceYears = providerData?.experience_years ?? 5;
+  const experienceYears = providerData?.experience_years ?? 1;
   const isAvailable = providerData?.is_available ?? true;
   const approvalStatus = providerData?.approval_status || 'approved';
+  const hourlyRate = providerData?.hourly_rate ?? 1000;
+  const ratingScore = (providerData?.rating ?? 5.0).toFixed(1);
+  const completedJobsCount = providerData?.completed_jobs ?? 0;
   const bio =
     providerData?.bio ||
     'Experienced trade specialist providing electrical diagnostics, home wiring, UPS installation, and appliance maintenance.';
@@ -60,16 +64,20 @@ export default function ProviderProfileScreen() {
         {/* Profile Card */}
         <View style={[styles.profileCard, Shadows.card]}>
           <View style={styles.avatarCircle}>
-            <Text style={styles.avatarInitials}>
-              {profile?.full_name
-                ? profile.full_name
-                    .split(' ')
-                    .map((n) => n[0])
-                    .join('')
-                    .substring(0, 2)
-                    .toUpperCase()
-                : 'PR'}
-            </Text>
+            {profile?.avatar_url ? (
+              <Image source={{ uri: profile.avatar_url }} style={styles.avatarImage} />
+            ) : (
+              <Text style={styles.avatarInitials}>
+                {profile?.full_name
+                  ? profile.full_name
+                      .split(' ')
+                      .map((n) => n[0])
+                      .join('')
+                      .substring(0, 2)
+                      .toUpperCase()
+                  : 'PR'}
+              </Text>
+            )}
           </View>
 
           <View style={styles.profileInfo}>
@@ -108,7 +116,7 @@ export default function ProviderProfileScreen() {
           <Text style={styles.sectionHeader}>Service Record</Text>
           <View style={styles.statsRow}>
             <View style={styles.statCol}>
-              <Text style={styles.statNum}>{providerData?.rating || '4.9'} ★</Text>
+              <Text style={styles.statNum}>{ratingScore} ★</Text>
               <Text style={styles.statLbl}>Rating Score</Text>
             </View>
             <View style={styles.statDivider} />
@@ -118,7 +126,7 @@ export default function ProviderProfileScreen() {
             </View>
             <View style={styles.statDivider} />
             <View style={styles.statCol}>
-              <Text style={styles.statNum}>{providerData?.completed_jobs || 142}</Text>
+              <Text style={styles.statNum}>{completedJobsCount}</Text>
               <Text style={styles.statLbl}>Completed Jobs</Text>
             </View>
           </View>
@@ -172,7 +180,7 @@ export default function ProviderProfileScreen() {
             <Ionicons name="cash-outline" size={18} color={Colors.textSecondary} />
             <View style={styles.infoCol}>
               <Text style={styles.infoLabel}>Standard Visit Fee</Text>
-              <Text style={styles.infoVal}>Rs. 1,000 / inspection</Text>
+              <Text style={styles.infoVal}>Rs. {hourlyRate.toLocaleString()} / visit</Text>
             </View>
           </View>
         </View>
@@ -263,6 +271,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     marginRight: Spacing.md,
+    overflow: 'hidden',
+  },
+  avatarImage: {
+    width: 64,
+    height: 64,
+    borderRadius: 32,
   },
   avatarInitials: {
     fontSize: 22,

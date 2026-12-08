@@ -19,14 +19,27 @@ import { useSyncedOrders, SyncStatusBadge } from '@/context/SyncContext';
 
 export default function ProviderRequestsScreen() {
   const router = useRouter();
-  const { user, profile, providerData } = useAuth();
+  const { user, profile, providerData, isRoot } = useAuth();
   const currentProviderId = user?.id || profile?.id || 'prov-1';
-  const { orders, acceptOrder, cancelOrder, refreshOrders } = useSyncedOrders();
+  const { orders, acceptOrder, declineOrder, refreshOrders } = useSyncedOrders();
 
-  // Show pending requests: either assigned to this provider or unassigned open requests
+  const isAvailable = providerData?.is_available ?? true;
+  const providerTrade = (providerData?.trade || '').toLowerCase();
+
+  // Show pending/postponed unassigned leads matching provider's trade (and not declined by this provider)
   const pendingRequests = orders.filter((o) => {
     if (o.status !== 'pending') return false;
     if (o.provider_id && o.provider_id !== currentProviderId) return false;
+    if ((o.declined_provider_ids || []).includes(currentProviderId)) return false;
+    if (
+      !isRoot &&
+      providerTrade &&
+      !providerTrade.includes('all trades') &&
+      o.category &&
+      o.category.toLowerCase() !== providerTrade
+    ) {
+      return false;
+    }
     return true;
   });
 
@@ -52,18 +65,18 @@ export default function ProviderRequestsScreen() {
 
   const handleDecline = (orderId: string) => {
     Alert.alert(
-      'Decline Request',
-      'Are you sure you want to pass on this job request?',
+      'Pass on Request',
+      'Hide this job request from your feed? Other available providers can still accept it.',
       [
         { text: 'Cancel', style: 'cancel' },
         {
-          text: 'Decline',
+          text: 'Pass',
           style: 'destructive',
           onPress: async () => {
             try {
-              await cancelOrder(orderId, 'Declined by provider');
+              await declineOrder(orderId, currentProviderId);
             } catch (err: any) {
-              Alert.alert('Error', err?.message || 'Failed to decline request.');
+              Alert.alert('Error', err?.message || 'Failed to pass on request.');
             }
           },
         },
@@ -83,7 +96,15 @@ export default function ProviderRequestsScreen() {
           contentContainerStyle={styles.listContainer}
           showsVerticalScrollIndicator={false}
         >
-          {pendingRequests.length === 0 ? (
+          {!isAvailable ? (
+            <EmptyState
+              icon="pause-circle-outline"
+              title="You Are Currently Offline"
+              description="Your availability switch is turned OFF. Turn ON availability from your Dashboard or Profile to receive incoming job leads in your trade."
+              actionTitle="Go to Dashboard"
+              onActionPress={() => router.push('/(provider)')}
+            />
+          ) : pendingRequests.length === 0 ? (
             <EmptyState
               icon="notifications-off-outline"
               title="No Pending Job Requests"

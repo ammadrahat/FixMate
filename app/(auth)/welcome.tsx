@@ -5,6 +5,7 @@ import {
   View,
   ScrollView,
   TouchableOpacity,
+  Alert,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
@@ -18,13 +19,20 @@ export default function WelcomeScreen() {
   const { login, isMockMode } = useAuth();
 
   const handleQuickDemo = async (role: 'customer' | 'provider') => {
-    if (role === 'customer') {
-      await login('customer@fixmate.com', 'password123');
-      router.replace('/(customer)');
-    } else {
-      await login('provider@fixmate.com', 'password123');
-      router.replace('/(provider)');
+    const email = role === 'customer' ? 'customer@fixmate.com' : 'provider@fixmate.com';
+    const { error } = await login(email, 'password123');
+    if (error) {
+      Alert.alert(
+        'Demo Account Unavailable',
+        'Live Supabase mode is active and this demo account is not registered. Please Sign Up or Log In with your account.',
+        [
+          { text: 'Log In', onPress: () => router.push('/(auth)/login') },
+          { text: 'Sign Up', onPress: () => router.push('/(auth)/signup') },
+        ]
+      );
+      return;
     }
+    router.replace(role === 'customer' ? '/(customer)' : '/(provider)');
   };
 
   return (

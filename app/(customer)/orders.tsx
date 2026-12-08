@@ -21,6 +21,7 @@ import { EmptyState } from '@/components/EmptyState';
 import { StatusBadge } from '@/components/StatusBadge';
 import { DropdownSelect } from '@/components/DropdownSelect';
 import { getBookingDateOptions } from '@/constants/BookingDates';
+import { useAuth } from '@/context/AuthContext';
 import { useSyncedOrders, SyncStatusBadge } from '@/context/SyncContext';
 import { JobOrder } from '@/types';
 
@@ -65,13 +66,15 @@ const PRESET_DATE_SUGGESTIONS = [
 
 export default function CustomerOrdersScreen() {
   const router = useRouter();
+  const { user, profile, isMockMode } = useAuth();
+  const currentCustomerId = user?.id || profile?.id;
   const {
     orders: syncedOrders,
     cancelOrder,
     postponeOrder,
     createOrder,
     isLoading,
-  } = useSyncedOrders();
+  } = useSyncedOrders(currentCustomerId);
 
   const [activeTab, setActiveTab] = useState<TabKey>('active');
 
@@ -82,25 +85,25 @@ export default function CustomerOrdersScreen() {
   const [postponeReason, setPostponeReason] = useState('');
   const [isSubmittingPostpone, setIsSubmittingPostpone] = useState(false);
 
-  // Fallback seeding when context has no orders
+  // Only seed demo orders in local mock preview mode
   const seedingAttempted = useRef(false);
 
   useEffect(() => {
-    if (!isLoading && syncedOrders.length === 0 && !seedingAttempted.current) {
+    if (isMockMode && !isLoading && syncedOrders.length === 0 && !seedingAttempted.current) {
       seedingAttempted.current = true;
       (async () => {
         try {
           for (const seed of SEED_ORDERS) {
-            await createOrder(seed);
+            await createOrder({ ...seed, customer_id: currentCustomerId || seed.customer_id });
           }
         } catch (err) {
           console.warn('Error injecting seed orders:', err);
         }
       })();
     }
-  }, [isLoading, syncedOrders.length, createOrder]);
+  }, [isMockMode, isLoading, syncedOrders.length, createOrder, currentCustomerId]);
 
-  const orders = syncedOrders.length > 0 ? syncedOrders : (!isLoading ? SEED_ORDERS : []);
+  const orders = syncedOrders;
 
   const filteredOrders = orders.filter((o) => {
     if (activeTab === 'active') {
