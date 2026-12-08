@@ -1,14 +1,14 @@
 export const Colors = {
-  primary: '#1E3A8A', // Deep Trust Navy
+  primary: '#1E3A8A',
   primaryDark: '#0F172A',
   primaryLight: '#3B82F6',
-  accent: '#0284C7', // Ocean Sky Blue
+  accent: '#0284C7',
   accentLight: '#E0F2FE',
-  success: '#10B981', // Emerald green
+  success: '#10B981',
   successLight: '#D1FAE5',
-  warning: '#F59E0B', // Amber
+  warning: '#F59E0B',
   warningLight: '#FEF3C7',
-  danger: '#EF4444', // Red
+  danger: '#EF4444',
   dangerLight: '#FEE2E2',
   background: '#F8FAFC',
   surface: '#FFFFFF',
@@ -20,6 +20,10 @@ export const Colors = {
   borderDark: '#CBD5E1',
   divider: '#F1F5F9',
   tint: '#1E3A8A',
+  overlay: 'rgba(15, 23, 42, 0.55)',
+  inputBackground: '#F8FAFC',
+  inputBorder: '#E2E8F0',
+  modalBackdrop: 'rgba(15, 23, 42, 0.55)',
 };
 
 export const Spacing = {
@@ -63,3 +67,23 @@ export const Shadows = {
     elevation: 8,
   },
 };
+
+export const Typography = {
+  displayLarge: { fontSize: 32, fontWeight: '800' as const, lineHeight: 40, letterSpacing: -0.5 },
+  displayMedium: { fontSize: 28, fontWeight: '700' as const, lineHeight: 36, letterSpacing: -0.25 },
+  headlineLarge: { fontSize: 22, fontWeight: '700' as const, lineHeight: 28 },
+  headlineMedium: { fontSize: 18, fontWeight: '600' as const, lineHeight: 24 },
+  titleLarge: { fontSize: 16, fontWeight: '600' as const, lineHeight: 22 },
+  titleMedium: { fontSize: 14, fontWeight: '500' as const, lineHeight: 20 },
+  bodyLarge: { fontSize: 16, fontWeight: '400' as const, lineHeight: 24 },
+  bodyMedium: { fontSize: 14, fontWeight: '400' as const, lineHeight: 20 },
+  bodySmall: { fontSize: 12, fontWeight: '400' as const, lineHeight: 16 },
+  labelLarge: { fontSize: 14, fontWeight: '600' as const, lineHeight: 20, textTransform: 'uppercase' as const },
+  labelMedium: { fontSize: 12, fontWeight: '500' as const, lineHeight: 16, textTransform: 'uppercase' as const },
+};
+
+export type ColorsType = typeof Colors;
+export type SpacingType = typeof Spacing;
+export type BorderRadiusType = typeof BorderRadius;
+export type ShadowsType = typeof Shadows;
+export type TypographyType = typeof Typography;

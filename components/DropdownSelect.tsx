@@ -11,7 +11,8 @@ import {
   KeyboardAvoidingView,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { Colors, Spacing, BorderRadius, Shadows } from '@/constants/Theme';
+import { useTheme } from '@/context/ThemeContext';
+import { Spacing, BorderRadius, Shadows, Typography } from '@/constants/Theme';
 
 export interface DropdownItem {
   id: string;
@@ -55,6 +56,8 @@ export function DropdownSelect({
   error,
   helperText,
 }: DropdownSelectProps) {
+  const { colors, isDark, typography } = useTheme();
+
   const [modalVisible, setModalVisible] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [isCustomSelected, setIsCustomSelected] = useState(false);
@@ -150,10 +153,16 @@ export function DropdownSelect({
   const displayLabel = value || placeholder;
   const isSelected = Boolean(value);
 
+  const modalBackgroundColor = isDark ? '#1E293B' : '#FFFFFF';
+  const modalOverlayColor = isDark ? 'rgba(0, 0, 0, 0.7)' : 'rgba(15, 23, 42, 0.55)';
+  const searchBackgroundColor = isDark ? '#1E293B' : colors.background;
+  const inputBackgroundColor = isDark ? '#1E293B' : colors.inputBackground;
+  const optionActiveBackgroundColor = isDark ? '#1E3A5F' : '#EFF6FF';
+
   return (
     <View style={styles.container}>
       <View style={styles.labelRow}>
-        <Text style={styles.label}>
+        <Text style={[styles.label, typography.labelMedium, { color: colors.text }]}>
           {label} {required && <Text style={styles.requiredStar}>*</Text>}
         </Text>
         {isCustomSelected && (
@@ -163,7 +172,7 @@ export function DropdownSelect({
               setModalVisible(true);
             }}
           >
-            <Text style={styles.backToMenuText}>Select from list</Text>
+            <Text style={[styles.backToMenuText, typography.labelMedium, { color: colors.primary }]}>Select from list</Text>
           </TouchableOpacity>
         )}
       </View>
@@ -175,6 +184,7 @@ export function DropdownSelect({
             styles.selectTrigger,
             modalVisible && styles.selectTriggerActive,
             Boolean(error) && styles.selectTriggerError,
+            { backgroundColor: inputBackgroundColor, borderColor: colors.inputBorder },
           ]}
           onPress={() => setModalVisible(true)}
           activeOpacity={0.7}
@@ -184,14 +194,16 @@ export function DropdownSelect({
               <Ionicons
                 name={icon}
                 size={18}
-                color={isSelected ? Colors.primary : Colors.textMuted}
+                color={isSelected ? colors.primary : colors.textMuted}
                 style={styles.leadingIcon}
               />
             )}
             <Text
               style={[
                 styles.triggerText,
+                typography.bodyMedium,
                 !isSelected && styles.placeholderText,
+                { color: isSelected ? colors.text : colors.textMuted },
               ]}
               numberOfLines={1}
             >
@@ -202,23 +214,23 @@ export function DropdownSelect({
             <Ionicons
               name={modalVisible ? 'chevron-up' : 'chevron-down'}
               size={18}
-              color={Colors.textSecondary}
+              color={colors.textSecondary}
             />
           </View>
         </TouchableOpacity>
       ) : (
         /* Custom Input Fallback */
-        <View style={styles.customInputContainer}>
+        <View style={[styles.customInputContainer, { backgroundColor: inputBackgroundColor, borderColor: colors.primary }]}>
           <Ionicons
             name="create-outline"
             size={18}
-            color={Colors.primary}
+            color={colors.primary}
             style={styles.leadingIcon}
           />
           <TextInput
-            style={styles.customTextInput}
+            style={[styles.customTextInput, typography.bodyMedium, { color: colors.text }]}
             placeholder={customInputPlaceholder}
-            placeholderTextColor={Colors.textMuted}
+            placeholderTextColor={colors.textMuted}
             value={customText}
             onChangeText={handleCustomTextChange}
             autoFocus
@@ -230,16 +242,16 @@ export function DropdownSelect({
               setCustomText('');
             }}
           >
-            <Ionicons name="close-circle" size={18} color={Colors.textMuted} />
+            <Ionicons name="close-circle" size={18} color={colors.textMuted} />
           </TouchableOpacity>
         </View>
       )}
 
       {/* Helper text or Error */}
       {Boolean(error) ? (
-        <Text style={styles.errorText}>{error}</Text>
+        <Text style={[styles.errorText, typography.bodySmall, { color: colors.danger }]}>{error}</Text>
       ) : helperText ? (
-        <Text style={styles.helperText}>{helperText}</Text>
+        <Text style={[styles.helperText, typography.bodySmall, { color: colors.textSecondary }]}>{helperText}</Text>
       ) : null}
 
       {/* Dropdown Options Modal / Popover */}
@@ -251,73 +263,74 @@ export function DropdownSelect({
       >
         <KeyboardAvoidingView
           behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-          style={styles.modalOverlay}
+          style={[styles.modalOverlay, { backgroundColor: modalOverlayColor }]}
         >
           <TouchableOpacity
             style={StyleSheet.absoluteFill}
             onPress={() => setModalVisible(false)}
             activeOpacity={1}
           />
-          <View style={[styles.modalCard, Shadows.modal]}>
+          <View style={[styles.modalCard, Shadows.modal, { backgroundColor: modalBackgroundColor }]}>
             {/* Modal Header */}
-            <View style={styles.modalHeader}>
+            <View style={[styles.modalHeader, { borderBottomColor: colors.border }]}>
               <View style={styles.modalHeaderLeft}>
                 <Ionicons
                   name={isAddingCustom ? 'location' : 'list-outline'}
                   size={20}
-                  color={Colors.primary}
+                  color={colors.primary}
                 />
-                <Text style={styles.modalTitle}>
+                <Text style={[styles.modalTitle, typography.titleMedium, { color: colors.text }]}>
                   {isAddingCustom ? `Add Custom ${label}` : label}
                 </Text>
               </View>
               <TouchableOpacity
-                style={styles.closeBtn}
+                style={[styles.closeBtn, { backgroundColor: colors.background }]}
                 onPress={() => {
                   setModalVisible(false);
                   setIsAddingCustom(false);
                   setSearchQuery('');
                 }}
               >
-                <Ionicons name="close" size={20} color={Colors.textSecondary} />
+                <Ionicons name="close" size={20} color={colors.textSecondary} />
               </TouchableOpacity>
             </View>
 
             {isAddingCustom ? (
               <View style={styles.customAddCard}>
-                <View style={styles.customAddNoticeBox}>
-                  <Ionicons name="information-circle" size={18} color={Colors.primary} />
-                  <Text style={styles.customAddSubtitle}>
+                <View style={[styles.customAddNoticeBox, { backgroundColor: colors.accentLight, borderColor: `${colors.primary}40` }]}>
+                  <Ionicons name="information-circle" size={18} color={colors.primary} />
+                  <Text style={[styles.customAddSubtitle, typography.bodySmall, { color: colors.primary }]}>
                     Can't find your city in the list? Enter its name below to add and select it for your account or service request:
                   </Text>
                 </View>
                 <TextInput
-                  style={styles.customModalInput}
+                  style={[styles.customModalInput, typography.bodyMedium, { backgroundColor: inputBackgroundColor, borderColor: colors.primary, color: colors.text }]}
                   placeholder={customInputPlaceholder}
-                  placeholderTextColor={Colors.textMuted}
+                  placeholderTextColor={colors.textMuted}
                   value={newCustomInput}
                   onChangeText={setNewCustomInput}
                   autoFocus
                 />
                 <View style={styles.customAddBtnRow}>
                   <TouchableOpacity
-                    style={styles.customCancelBtn}
+                    style={[styles.customCancelBtn, { borderColor: colors.border }]}
                     onPress={() => setIsAddingCustom(false)}
                     activeOpacity={0.7}
                   >
-                    <Text style={styles.customCancelBtnText}>Back to List</Text>
+                    <Text style={[styles.customCancelBtnText, typography.labelMedium, { color: colors.textSecondary }]}>Back to List</Text>
                   </TouchableOpacity>
                   <TouchableOpacity
                     style={[
                       styles.customConfirmBtn,
                       !newCustomInput.trim() && styles.customConfirmBtnDisabled,
+                      { backgroundColor: newCustomInput.trim() ? colors.primary : colors.textMuted },
                     ]}
                     disabled={!newCustomInput.trim()}
                     onPress={() => handleConfirmCustomAdd()}
                     activeOpacity={0.8}
                   >
                     <Ionicons name="checkmark-circle" size={16} color="#FFFFFF" />
-                    <Text style={styles.customConfirmBtnText}>Add & Select City</Text>
+                    <Text style={[styles.customConfirmBtnText, typography.labelMedium, { color: '#FFFFFF' }]}>Add & Select City</Text>
                   </TouchableOpacity>
                 </View>
               </View>
@@ -325,24 +338,24 @@ export function DropdownSelect({
               <>
                 {/* Optional Search Bar */}
                 {searchable && (
-                  <View style={styles.searchContainer}>
+                  <View style={[styles.searchContainer, { backgroundColor: searchBackgroundColor, borderColor: colors.border }]}>
                     <Ionicons
                       name="search"
                       size={16}
-                      color={Colors.textSecondary}
+                      color={colors.textSecondary}
                       style={{ marginRight: 6 }}
                     />
                     <TextInput
-                      style={styles.searchInput}
+                      style={[styles.searchInput, typography.bodyMedium, { color: colors.text }]}
                       placeholder={searchPlaceholder}
-                      placeholderTextColor={Colors.textMuted}
+                      placeholderTextColor={colors.textMuted}
                       value={searchQuery}
                       onChangeText={setSearchQuery}
                       autoCorrect={false}
                     />
                     {Boolean(searchQuery) && (
                       <TouchableOpacity onPress={() => setSearchQuery('')}>
-                        <Ionicons name="close-circle" size={16} color={Colors.textMuted} />
+                        <Ionicons name="close-circle" size={16} color={colors.textMuted} />
                       </TouchableOpacity>
                     )}
                   </View>
@@ -364,6 +377,7 @@ export function DropdownSelect({
                           styles.optionItem,
                           isItemActive && styles.optionItemActive,
                           isNotInList && styles.notInListOptionItem,
+                          { backgroundColor: isItemActive ? optionActiveBackgroundColor : 'transparent' },
                         ]}
                         onPress={() => handleSelectItem(item)}
                         activeOpacity={0.7}
@@ -373,8 +387,10 @@ export function DropdownSelect({
                             <Text
                               style={[
                                 styles.optionLabel,
+                                typography.bodyMedium,
                                 isItemActive && styles.optionLabelActive,
                                 isNotInList && styles.notInListOptionLabel,
+                                { color: isItemActive ? colors.primary : isNotInList ? '#15803D' : colors.text },
                               ]}
                             >
                               {item.label}
@@ -390,6 +406,7 @@ export function DropdownSelect({
                                 <Text
                                   style={[
                                     styles.badgeText,
+                                    typography.labelMedium,
                                     item.badge === 'URGENT' && styles.badgeTextUrgent,
                                     isNotInList && styles.notInListBadgeText,
                                   ]}
@@ -403,7 +420,9 @@ export function DropdownSelect({
                             <Text
                               style={[
                                 styles.optionSublabel,
+                                typography.bodySmall,
                                 isNotInList && styles.notInListOptionSublabel,
+                                { color: isNotInList ? '#166534' : colors.textSecondary },
                               ]}
                             >
                               {item.sublabel}
@@ -412,39 +431,27 @@ export function DropdownSelect({
                         </View>
 
                         {isNotInList ? (
-                          <Ionicons
-                            name="add-circle"
-                            size={22}
-                            color={Colors.primary}
-                          />
+                          <Ionicons name="add-circle" size={22} color={colors.primary} />
                         ) : isItemActive ? (
-                          <Ionicons
-                            name="checkmark-circle"
-                            size={20}
-                            color={Colors.primary}
-                          />
+                          <Ionicons name="checkmark-circle" size={20} color={colors.primary} />
                         ) : (
-                          <Ionicons
-                            name="radio-button-off"
-                            size={18}
-                            color={Colors.borderDark}
-                          />
+                          <Ionicons name="radio-button-off" size={18} color={colors.borderDark} />
                         )}
                       </TouchableOpacity>
                     );
                   }}
                   ListEmptyComponent={
                     <View style={styles.emptyContainer}>
-                      <Ionicons name="location-outline" size={28} color={Colors.textMuted} />
-                      <Text style={styles.emptyText}>No matching options found</Text>
+                      <Ionicons name="location-outline" size={28} color={colors.textMuted} />
+                      <Text style={[styles.emptyText, typography.bodyMedium, { color: colors.textMuted }]}>No matching options found</Text>
                       {allowCustomInput && Boolean(searchQuery.trim()) && (
                         <TouchableOpacity
-                          style={styles.addNotFoundBtn}
+                          style={[styles.addNotFoundBtn, { backgroundColor: colors.primary }]}
                           onPress={() => handleConfirmCustomAdd(searchQuery.trim())}
                           activeOpacity={0.8}
                         >
                           <Ionicons name="add-circle" size={16} color="#FFFFFF" />
-                          <Text style={styles.addNotFoundBtnText}>
+                          <Text style={[styles.addNotFoundBtnText, typography.labelMedium, { color: '#FFFFFF' }]}>
                             Add "{searchQuery.trim()}" as custom city
                           </Text>
                         </TouchableOpacity>
@@ -474,32 +481,28 @@ const styles = StyleSheet.create({
   label: {
     fontSize: 13,
     fontWeight: '700',
-    color: Colors.text,
   },
   requiredStar: {
-    color: Colors.danger,
+    color: '#EF4444',
   },
   backToMenuText: {
     fontSize: 12,
     fontWeight: '600',
-    color: Colors.primary,
   },
   selectTrigger: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    backgroundColor: Colors.background,
     borderWidth: 1,
-    borderColor: Colors.border,
     borderRadius: BorderRadius.md,
     paddingHorizontal: Spacing.md,
     height: 46,
   },
   selectTriggerActive: {
-    borderColor: Colors.primary,
+    borderColor: '#1E3A8A',
   },
   selectTriggerError: {
-    borderColor: Colors.danger,
+    borderColor: '#EF4444',
   },
   leftContent: {
     flex: 1,
@@ -511,12 +514,10 @@ const styles = StyleSheet.create({
   },
   triggerText: {
     fontSize: 14,
-    color: Colors.text,
     fontWeight: '500',
     flex: 1,
   },
   placeholderText: {
-    color: Colors.textMuted,
     fontWeight: '400',
   },
   arrowIconContainer: {
@@ -525,9 +526,7 @@ const styles = StyleSheet.create({
   customInputContainer: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: Colors.background,
     borderWidth: 1,
-    borderColor: Colors.primary,
     borderRadius: BorderRadius.md,
     paddingHorizontal: Spacing.md,
     height: 46,
@@ -535,26 +534,22 @@ const styles = StyleSheet.create({
   customTextInput: {
     flex: 1,
     fontSize: 14,
-    color: Colors.text,
   },
   clearCustomBtn: {
     padding: 4,
   },
   errorText: {
     fontSize: 12,
-    color: Colors.danger,
     marginTop: 4,
   },
   helperText: {
     fontSize: 11,
-    color: Colors.textSecondary,
     marginTop: 4,
   },
 
   // Modal styles
   modalOverlay: {
     flex: 1,
-    backgroundColor: 'rgba(15, 23, 42, 0.55)',
     justifyContent: 'center',
     alignItems: 'center',
     padding: Spacing.md,
@@ -563,7 +558,6 @@ const styles = StyleSheet.create({
     width: '100%',
     maxWidth: 420,
     maxHeight: '75%',
-    backgroundColor: '#FFFFFF',
     borderRadius: BorderRadius.lg,
     overflow: 'hidden',
     paddingBottom: Spacing.sm,
@@ -575,7 +569,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.md,
     paddingVertical: Spacing.md,
     borderBottomWidth: 1,
-    borderBottomColor: Colors.border,
   },
   modalHeaderLeft: {
     flexDirection: 'row',
@@ -585,17 +578,14 @@ const styles = StyleSheet.create({
   modalTitle: {
     fontSize: 16,
     fontWeight: '800',
-    color: Colors.text,
   },
   closeBtn: {
     padding: 4,
     borderRadius: BorderRadius.full,
-    backgroundColor: Colors.background,
   },
   searchContainer: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: Colors.background,
     marginHorizontal: Spacing.md,
     marginTop: Spacing.sm,
     marginBottom: Spacing.xs,
@@ -603,12 +593,10 @@ const styles = StyleSheet.create({
     height: 38,
     borderRadius: BorderRadius.md,
     borderWidth: 1,
-    borderColor: Colors.border,
   },
   searchInput: {
     flex: 1,
     fontSize: 13,
-    color: Colors.text,
   },
   optionsList: {
     paddingHorizontal: Spacing.sm,
@@ -623,9 +611,7 @@ const styles = StyleSheet.create({
     borderRadius: BorderRadius.md,
     marginVertical: 2,
   },
-  optionItemActive: {
-    backgroundColor: '#EFF6FF',
-  },
+  optionItemActive: {},
   optionContent: {
     flex: 1,
     paddingRight: 8,
@@ -638,25 +624,22 @@ const styles = StyleSheet.create({
   },
   optionLabel: {
     fontSize: 14,
-    color: Colors.text,
     fontWeight: '500',
   },
   optionLabelActive: {
-    color: Colors.primary,
     fontWeight: '700',
   },
   optionSublabel: {
     fontSize: 11,
-    color: Colors.textSecondary,
     marginTop: 2,
   },
   badge: {
-    backgroundColor: Colors.background,
+    backgroundColor: '#F8FAFC',
     paddingHorizontal: 6,
     paddingVertical: 2,
     borderRadius: BorderRadius.xs,
     borderWidth: 1,
-    borderColor: Colors.border,
+    borderColor: '#E2E8F0',
   },
   badgeUrgent: {
     backgroundColor: '#FEE2E2',
@@ -665,10 +648,9 @@ const styles = StyleSheet.create({
   badgeText: {
     fontSize: 10,
     fontWeight: '700',
-    color: Colors.textSecondary,
   },
   badgeTextUrgent: {
-    color: Colors.danger,
+    color: '#EF4444',
   },
   emptyContainer: {
     alignItems: 'center',
@@ -677,21 +659,16 @@ const styles = StyleSheet.create({
   },
   emptyText: {
     fontSize: 13,
-    color: Colors.textMuted,
   },
   notInListOptionItem: {
-    backgroundColor: '#F0FDF4',
     borderWidth: 1,
     borderColor: '#BBF7D0',
     marginVertical: 4,
   },
   notInListOptionLabel: {
-    color: '#15803D',
     fontWeight: '700',
   },
-  notInListOptionSublabel: {
-    color: '#166534',
-  },
+  notInListOptionSublabel: {},
   notInListBadge: {
     backgroundColor: '#DCFCE7',
     borderColor: '#86EFAC',
@@ -711,34 +688,27 @@ const styles = StyleSheet.create({
   customAddTitle: {
     fontSize: 15,
     fontWeight: '700',
-    color: Colors.text,
   },
   customAddNoticeBox: {
     flexDirection: 'row',
     alignItems: 'flex-start',
-    backgroundColor: '#EFF6FF',
     borderRadius: BorderRadius.md,
     padding: Spacing.sm,
     gap: 8,
     marginBottom: Spacing.md,
     borderWidth: 1,
-    borderColor: '#BFDBFE',
   },
   customAddSubtitle: {
     fontSize: 12,
-    color: Colors.primary,
     flex: 1,
     lineHeight: 17,
   },
   customModalInput: {
-    backgroundColor: Colors.background,
     borderWidth: 1.5,
-    borderColor: Colors.primary,
     borderRadius: BorderRadius.md,
     paddingHorizontal: Spacing.md,
     paddingVertical: 10,
     fontSize: 14,
-    color: Colors.text,
     marginBottom: Spacing.md,
   },
   customAddBtnRow: {
@@ -750,19 +720,16 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
     borderRadius: BorderRadius.md,
     borderWidth: 1,
-    borderColor: Colors.border,
     alignItems: 'center',
     justifyContent: 'center',
   },
   customCancelBtnText: {
     fontSize: 13,
     fontWeight: '600',
-    color: Colors.textSecondary,
   },
   customConfirmBtn: {
     flex: 2,
     flexDirection: 'row',
-    backgroundColor: Colors.primary,
     paddingVertical: 10,
     borderRadius: BorderRadius.md,
     alignItems: 'center',
@@ -780,7 +747,6 @@ const styles = StyleSheet.create({
   addNotFoundBtn: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: Colors.primary,
     paddingHorizontal: Spacing.md,
     paddingVertical: 8,
     borderRadius: BorderRadius.full,

@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useMemo, useEffect, useCallback } from 'react';
 import {
   StyleSheet,
   Text,
@@ -11,9 +11,11 @@ import {
 import { useRouter, usePathname } from 'expo-router';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Ionicons } from '@expo/vector-icons';
-import { Colors, Spacing, BorderRadius, Shadows } from '@/constants/Theme';
+import { useTheme } from '@/context/ThemeContext';
+import { Spacing, BorderRadius, Shadows, Typography } from '@/constants/Theme';
 import { useAuth } from '@/context/AuthContext';
 import { useSyncedOrders } from '@/context/SyncContext';
+import { useHaptics } from '@/hooks/useHaptics';
 
 interface HeaderProps {
   title?: string;
@@ -42,6 +44,8 @@ export function Header({
   const pathname = usePathname();
   const { profile, providerData, role, isMockMode, isRoot, isPhoneVerified } = useAuth();
   const { orders } = useSyncedOrders();
+  const { colors, isDark, toggleMode, setMode, mode, typography } = useTheme();
+  const { lightImpact } = useHaptics();
 
   const currentUserId = profile?.id || 'guest';
   const currentUserName = profile?.full_name || '';
@@ -53,6 +57,7 @@ export function Header({
   const NOTIF_CLEARED_KEY = `@fixmate_notifs_cleared_${currentUserId}`;
 
   const [modalVisible, setModalVisible] = useState(false);
+  const [themeModalVisible, setThemeModalVisible] = useState(false);
   const [readIds, setReadIds] = useState<Set<string>>(new Set());
   const [clearedIds, setClearedIds] = useState<Set<string>>(new Set());
 
@@ -105,7 +110,7 @@ export function Header({
             message: `Latest: "${pendingOrders[0].service_title}" in ${pendingOrders[0].city} (Rs. ${pendingOrders[0].amount.toLocaleString()})`,
             time: 'Pipeline',
             icon: 'file-tray-full-outline',
-            iconColor: Colors.accent,
+            iconColor: colors.accent,
             route: '/(provider)/requests',
           });
         }
@@ -116,7 +121,7 @@ export function Header({
             message: `Latest: "${activeJobs[0].service_title}" by ${activeJobs[0].provider_name || 'Technician'}`,
             time: 'Active',
             icon: 'construct-outline',
-            iconColor: Colors.primary,
+            iconColor: colors.primary,
             route: '/(provider)/jobs',
           });
         }
@@ -137,7 +142,7 @@ export function Header({
               message: `${order.service_title} for ${order.customer_name || 'Customer'} at ${order.address || order.city}`,
               time: order.scheduled_date || 'Today',
               icon: 'time-outline',
-              iconColor: Colors.primary,
+              iconColor: colors.primary,
               route: '/(provider)/jobs',
             });
           } else if (order.status === 'completed') {
@@ -147,7 +152,7 @@ export function Header({
               message: `You completed "${order.service_title}" for ${order.customer_name || 'Customer'}.`,
               time: 'Completed',
               icon: 'checkmark-circle-outline',
-              iconColor: Colors.success,
+              iconColor: colors.success,
               route: '/(provider)/jobs',
             });
           }
@@ -175,7 +180,7 @@ export function Header({
             message: `${lead.service_title} — Rs. ${lead.amount.toLocaleString()} scheduled for ${lead.scheduled_date || 'Upcoming'}`,
             time: 'Available Lead',
             icon: 'flash-outline',
-            iconColor: Colors.accent,
+            iconColor: colors.accent,
             route: '/(provider)/requests',
           });
         });
@@ -196,7 +201,7 @@ export function Header({
               message: `Your booking for "${order.service_title}" in ${order.city} is confirmed. A verified technician is being assigned.`,
               time: order.scheduled_date || 'Pending',
               icon: 'receipt-outline',
-              iconColor: Colors.accent,
+              iconColor: colors.accent,
               route: '/(customer)/orders',
             });
           } else if (order.status === 'in_progress' || order.status === 'accepted') {
@@ -206,7 +211,7 @@ export function Header({
               message: `${order.provider_name || 'FixMate Pro'} has been assigned to your "${order.service_title}".`,
               time: order.scheduled_date || 'In Progress',
               icon: 'construct-outline',
-              iconColor: Colors.primary,
+              iconColor: colors.primary,
               route: '/(customer)/orders',
             });
           } else if (order.status === 'completed') {
@@ -216,7 +221,7 @@ export function Header({
               message: `Your service order for "${order.service_title}" has been completed.`,
               time: 'Completed',
               icon: 'checkmark-circle-outline',
-              iconColor: Colors.success,
+              iconColor: colors.success,
               route: '/(customer)/orders',
             });
           } else if (order.status === 'cancelled') {
@@ -226,7 +231,7 @@ export function Header({
               message: `Your booking for "${order.service_title}" was cancelled.`,
               time: 'Cancelled',
               icon: 'close-circle-outline',
-              iconColor: Colors.danger,
+              iconColor: colors.danger,
               route: '/(customer)/orders',
             });
           }
@@ -258,7 +263,7 @@ export function Header({
             : 'Verify your phone number with free instant OTP to receive technician updates and dispatch tracking.',
         time: 'Action Required',
         icon: 'shield-outline',
-        iconColor: Colors.warning,
+        iconColor: colors.warning,
         route: currentRole === 'provider' ? '/(provider)/profile' : '/(customer)/profile',
       });
     }
@@ -271,7 +276,7 @@ export function Header({
         message: `Add your delivery address in ${userCity} to enjoy 1-tap instant booking without retyping your location.`,
         time: 'Profile Tip',
         icon: 'location-outline',
-        iconColor: Colors.primary,
+        iconColor: colors.primary,
         route: '/(customer)/profile',
       });
     }
@@ -284,7 +289,7 @@ export function Header({
         message: 'You are currently marked offline. Toggle status to "Available" on your Dashboard to receive incoming job requests.',
         time: 'Status Notice',
         icon: 'pause-circle-outline',
-        iconColor: Colors.warning,
+        iconColor: colors.warning,
         route: '/(provider)',
       });
     }
@@ -297,7 +302,7 @@ export function Header({
         message: `Need home repairs or electrical work in ${userCity}? Verified technicians are ready for booking.`,
         time: 'Welcome',
         icon: 'sparkles-outline',
-        iconColor: Colors.primary,
+        iconColor: colors.primary,
         route: '/(customer)/services',
       });
     } else if (currentRole === 'provider') {
@@ -307,7 +312,7 @@ export function Header({
         message: `Trade: ${providerData?.trade || 'Skilled Professional'} • Rating: ${providerData?.rating || 5.0} ⭐ • Completed: ${providerData?.completed_jobs || 0} jobs.`,
         time: 'Pro Status',
         icon: 'ribbon-outline',
-        iconColor: Colors.accent,
+        iconColor: colors.accent,
         route: '/(provider)',
       });
     }
@@ -323,6 +328,7 @@ export function Header({
     hasAddress,
     isPhoneVerified,
     providerData,
+    colors,
   ]);
 
   // Filter out cleared notifications for this user
@@ -332,15 +338,17 @@ export function Header({
 
   const unreadCount = notifications.filter((n) => !readIds.has(n.id)).length;
 
-  const handleOpenBell = () => {
+  const handleOpenBell = useCallback(() => {
+    lightImpact();
     if (onNotificationPress) {
       onNotificationPress();
     } else {
       setModalVisible(true);
     }
-  };
+  }, [lightImpact, onNotificationPress]);
 
   const markAllRead = async () => {
+    lightImpact();
     const all = new Set([...readIds, ...notifications.map((n) => n.id)]);
     setReadIds(all);
     try {
@@ -349,6 +357,7 @@ export function Header({
   };
 
   const handleNotificationPress = async (item: NotificationItem) => {
+    lightImpact();
     const updated = new Set([...readIds, item.id]);
     setReadIds(updated);
     try {
@@ -361,6 +370,7 @@ export function Header({
   };
 
   const handleClearAll = async () => {
+    lightImpact();
     const updated = new Set([...clearedIds, ...notifications.map((n) => n.id)]);
     setClearedIds(updated);
     try {
@@ -371,12 +381,18 @@ export function Header({
   const isCustomerPath = pathname?.includes('(customer)');
   const isProviderPath = pathname?.includes('(provider)');
 
+  const handleThemeToggle = useCallback(async () => {
+    lightImpact();
+    await toggleMode();
+    setThemeModalVisible(false);
+  }, [lightImpact, toggleMode]);
+
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, { backgroundColor: colors.surface, borderBottomColor: colors.border }]}>
       {isMockMode && (
-        <View style={styles.mockBanner}>
-          <Ionicons name="information-circle-outline" size={16} color="#B45309" />
-          <Text style={styles.mockBannerText}>
+        <View style={[styles.mockBanner, { backgroundColor: colors.warningLight, borderColor: colors.warning }]}>
+          <Ionicons name="information-circle-outline" size={16} color={colors.warning} />
+          <Text style={[styles.mockBannerText, { color: colors.warning }]}>
             Local preview mode. Configure .env with Supabase keys for production.
           </Text>
         </View>
@@ -384,7 +400,7 @@ export function Header({
 
       {/* Root Admin Elevated Banner & Portal Switcher */}
       {isRoot && (
-        <View style={styles.rootBanner}>
+        <View style={[styles.rootBanner, { backgroundColor: '#FAF5FF', borderColor: '#E9D5FF' }]}>
           <View style={styles.rootLeft}>
             <Ionicons name="shield-checkmark" size={16} color="#7E22CE" />
             <Text style={styles.rootBannerText}>Root Superuser: Elevated Delete Privileges</Text>
@@ -398,6 +414,7 @@ export function Header({
                 router.push('/(provider)');
               }
             }}
+            activeOpacity={0.7}
           >
             <Text style={styles.rootSwitchText}>
               {isProviderPath ? 'Customer Portal ➔' : 'Provider Hub ➔'}
@@ -409,7 +426,7 @@ export function Header({
       <View style={styles.headerRow}>
         <View style={styles.titleArea}>
           <View style={styles.brandRow}>
-            <Text style={styles.appName}>FixMate</Text>
+            <Text style={[styles.appName, typography.headlineMedium, { color: colors.primary }]}>FixMate</Text>
             {showRoleBadge && (
               <View
                 style={[
@@ -418,20 +435,21 @@ export function Header({
                     backgroundColor: isRoot
                       ? '#F3E8FF'
                       : role === 'provider'
-                      ? Colors.accentLight
-                      : '#DCFCE7',
+                      ? colors.accentLight
+                      : colors.successLight,
                   },
                 ]}
               >
                 <Text
                   style={[
                     styles.badgeText,
+                    typography.labelMedium,
                     {
                       color: isRoot
                         ? '#7E22CE'
                         : role === 'provider'
-                        ? Colors.accent
-                        : '#15803D',
+                        ? colors.accent
+                        : colors.success,
                     },
                   ]}
                 >
@@ -440,26 +458,124 @@ export function Header({
               </View>
             )}
           </View>
-          <Text style={styles.subtitle}>
+          <Text style={[styles.subtitle, typography.bodyMedium, { color: colors.textSecondary }]}>
             {subtitle || (profile?.full_name ? `Welcome, ${profile.full_name}` : 'Home Services Marketplace')}
           </Text>
         </View>
 
-        {/* Notification Bell Button */}
-        <TouchableOpacity
-          style={styles.bellButton}
-          onPress={handleOpenBell}
-          activeOpacity={0.7}
-          accessibilityLabel="Notifications"
-        >
-          <Ionicons name="notifications-outline" size={22} color={Colors.text} />
-          {unreadCount > 0 && (
-            <View style={styles.badgeCountPill}>
-              <Text style={styles.badgeCountText}>{unreadCount > 9 ? '9+' : unreadCount}</Text>
-            </View>
-          )}
-        </TouchableOpacity>
+        <View style={styles.actionsRow}>
+          {/* Theme Toggle */}
+          <TouchableOpacity
+            style={[
+              styles.actionButton,
+              { backgroundColor: colors.background, borderColor: colors.border },
+            ]}
+            onPress={() => {
+              lightImpact();
+              setThemeModalVisible(true);
+            }}
+            activeOpacity={0.7}
+            accessibilityLabel="Theme settings"
+          >
+            <Ionicons name={isDark ? 'sunny-outline' : 'moon-outline'} size={22} color={colors.text} />
+          </TouchableOpacity>
+
+          {/* Notification Bell Button */}
+          <TouchableOpacity
+            style={[
+              styles.bellButton,
+              { backgroundColor: colors.background, borderColor: colors.border },
+            ]}
+            onPress={handleOpenBell}
+            activeOpacity={0.7}
+            accessibilityLabel="Notifications"
+          >
+            <Ionicons name="notifications-outline" size={22} color={colors.text} />
+            {unreadCount > 0 && (
+              <View style={styles.badgeCountPill}>
+                <Text style={styles.badgeCountText}>{unreadCount > 9 ? '9+' : unreadCount}</Text>
+              </View>
+            )}
+          </TouchableOpacity>
+        </View>
       </View>
+
+      {/* Theme Modal */}
+      <Modal
+        visible={themeModalVisible}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setThemeModalVisible(false)}
+      >
+        <View style={styles.themeModalBackdrop}>
+          <View style={[styles.themeModalContent, { backgroundColor: colors.surface, borderTopLeftRadius: BorderRadius.xl, borderTopRightRadius: BorderRadius.xl }]}>
+            <View style={[styles.themeModalHeader, { borderBottomColor: colors.border }]}>
+              <Text style={[styles.themeModalTitle, typography.titleLarge, { color: colors.text }]}>Appearance</Text>
+              <TouchableOpacity onPress={() => setThemeModalVisible(false)} style={styles.themeCloseBtn}>
+                <Ionicons name="close" size={22} color={colors.textSecondary} />
+              </TouchableOpacity>
+            </View>
+            <ScrollView contentContainerStyle={styles.themeModalBody} showsVerticalScrollIndicator={false}>
+              <View style={styles.themeOptionRow}>
+                <View style={styles.themeOptionIcon}>
+                  <Ionicons name="sunny-outline" size={24} color={colors.primary} />
+                </View>
+                <View style={styles.themeOptionText}>
+                  <Text style={[styles.themeOptionTitle, typography.bodyLarge, { color: colors.text }]}>Light</Text>
+                  <Text style={[styles.themeOptionDesc, typography.bodySmall, { color: colors.textSecondary }]}>Always use light mode</Text>
+                </View>
+                <TouchableOpacity
+                  style={[
+                    styles.themeOptionRadio,
+                    { borderColor: !isDark ? colors.primary : colors.border },
+                    !isDark ? { backgroundColor: `${colors.primary}20` } : null,
+                  ]}
+                  onPress={() => setMode('light')}
+                >
+                  {!isDark && <Ionicons name="checkmark" size={16} color={colors.primary} />}
+                </TouchableOpacity>
+              </View>
+              <View style={styles.themeOptionRow}>
+                <View style={styles.themeOptionIcon}>
+                  <Ionicons name="moon-outline" size={24} color={colors.primary} />
+                </View>
+                <View style={styles.themeOptionText}>
+                  <Text style={[styles.themeOptionTitle, typography.bodyLarge, { color: colors.text }]}>Dark</Text>
+                  <Text style={[styles.themeOptionDesc, typography.bodySmall, { color: colors.textSecondary }]}>Always use dark mode</Text>
+                </View>
+                <TouchableOpacity
+                  style={[
+                    styles.themeOptionRadio,
+                    { borderColor: isDark ? colors.primary : colors.border },
+                    isDark ? { backgroundColor: `${colors.primary}20` } : null,
+                  ]}
+                  onPress={() => setMode('dark')}
+                >
+                  {isDark && <Ionicons name="checkmark" size={16} color={colors.primary} />}
+                </TouchableOpacity>
+              </View>
+              <View style={styles.themeOptionRow}>
+                <View style={styles.themeOptionIcon}>
+                  <Ionicons name="contrast-outline" size={24} color={colors.primary} />
+                </View>
+                <View style={styles.themeOptionText}>
+                  <Text style={[styles.themeOptionTitle, typography.bodyLarge, { color: colors.text }]}>System</Text>
+                  <Text style={[styles.themeOptionDesc, typography.bodySmall, { color: colors.textSecondary }]}>Match device settings</Text>
+                </View>
+                <TouchableOpacity
+                  style={[
+                    styles.themeOptionRadio,
+                    { borderColor: mode === 'system' ? colors.primary : colors.border },
+                  ]}
+                  onPress={() => setMode('system')}
+                >
+                  {mode === 'system' && <Ionicons name="checkmark" size={16} color={colors.primary} />}
+                </TouchableOpacity>
+              </View>
+            </ScrollView>
+          </View>
+        </View>
+      </Modal>
 
       {/* Interactive Notification Menu Modal */}
       <Modal
@@ -468,16 +584,16 @@ export function Header({
         animationType="slide"
         onRequestClose={() => setModalVisible(false)}
       >
-        <View style={styles.modalBackdrop}>
-          <View style={[styles.modalContent, Shadows.card]}>
+        <View style={[styles.modalBackdrop, { backgroundColor: colors.overlay }]}>
+          <View style={[styles.modalContent, Shadows.modal, { backgroundColor: colors.surface, borderTopLeftRadius: BorderRadius.xl, borderTopRightRadius: BorderRadius.xl }]}>
             {/* Header */}
-            <View style={styles.modalHeader}>
+            <View style={[styles.modalHeader, { borderBottomColor: colors.border }]}>
               <View style={styles.modalTitleRow}>
-                <Ionicons name="notifications" size={20} color={Colors.primary} />
-                <Text style={styles.modalTitle}>Notifications</Text>
+                <Ionicons name="notifications" size={20} color={colors.primary} />
+                <Text style={[styles.modalTitle, typography.titleLarge, { color: colors.text }]}>Notifications</Text>
                 {unreadCount > 0 && (
-                  <View style={styles.unreadTag}>
-                    <Text style={styles.unreadTagText}>{unreadCount} new</Text>
+                  <View style={[styles.unreadTag, { backgroundColor: colors.dangerLight }]}>
+                    <Text style={[styles.unreadTagText, typography.labelMedium, { color: colors.danger }]}>{unreadCount} new</Text>
                   </View>
                 )}
               </View>
@@ -485,14 +601,14 @@ export function Header({
               <View style={styles.modalHeaderActions}>
                 {unreadCount > 0 && (
                   <TouchableOpacity onPress={markAllRead} style={styles.markReadBtn}>
-                    <Text style={styles.markReadText}>Mark read</Text>
+                    <Text style={[styles.markReadText, typography.labelMedium, { color: colors.primary }]}>Mark read</Text>
                   </TouchableOpacity>
                 )}
                 <TouchableOpacity
                   onPress={() => setModalVisible(false)}
-                  style={styles.closeBtn}
+                  style={[styles.closeBtn, { backgroundColor: colors.background }]}
                 >
-                  <Ionicons name="close" size={22} color={Colors.text} />
+                  <Ionicons name="close" size={22} color={colors.text} />
                 </TouchableOpacity>
               </View>
             </View>
@@ -505,9 +621,9 @@ export function Header({
             >
               {notifications.length === 0 ? (
                 <View style={styles.emptyNotifs}>
-                  <Ionicons name="notifications-off-outline" size={40} color={Colors.textMuted} />
-                  <Text style={styles.emptyTitle}>No Notifications</Text>
-                  <Text style={styles.emptySubtitle}>You're all caught up! New orders and updates will appear here.</Text>
+                  <Ionicons name="notifications-off-outline" size={40} color={colors.textMuted} />
+                  <Text style={[styles.emptyTitle, typography.titleMedium, { color: colors.text }]}>No Notifications</Text>
+                  <Text style={[styles.emptySubtitle, typography.bodyMedium, { color: colors.textSecondary }]}>You're all caught up! New orders and updates will appear here.</Text>
                 </View>
               ) : (
                 notifications.map((item) => {
@@ -515,7 +631,11 @@ export function Header({
                   return (
                     <TouchableOpacity
                       key={item.id}
-                      style={[styles.notifCard, isUnread && styles.notifCardUnread]}
+                      style={[
+                        styles.notifCard,
+                        isUnread && styles.notifCardUnread,
+                        { backgroundColor: isUnread ? colors.background : colors.background, borderColor: colors.border },
+                      ]}
                       onPress={() => handleNotificationPress(item)}
                       activeOpacity={0.7}
                     >
@@ -525,18 +645,23 @@ export function Header({
 
                       <View style={styles.notifTextCol}>
                         <View style={styles.notifTopRow}>
-                          <Text style={[styles.notifItemTitle, isUnread && styles.notifBoldTitle]}>
+                          <Text style={[
+                            styles.notifItemTitle,
+                            typography.bodyMedium,
+                            isUnread && styles.notifBoldTitle,
+                            { color: colors.text, fontWeight: isUnread ? '800' : '600' },
+                          ]}>
                             {item.title}
                           </Text>
-                          <Text style={styles.notifTime}>{item.time}</Text>
+                          <Text style={[styles.notifTime, typography.bodySmall, { color: colors.textMuted }]}>{item.time}</Text>
                         </View>
-                        <Text style={styles.notifMessage} numberOfLines={2}>
+                        <Text style={[styles.notifMessage, typography.bodySmall, { color: colors.textSecondary }]} numberOfLines={2}>
                           {item.message}
                         </Text>
                         {item.route && (
                           <View style={styles.notifActionPrompt}>
-                            <Text style={styles.notifActionText}>Tap to view details</Text>
-                            <Ionicons name="chevron-forward" size={12} color={Colors.primary} />
+                            <Text style={[styles.notifActionText, typography.labelMedium, { color: colors.primary }]}>Tap to view details</Text>
+                            <Ionicons name="chevron-forward" size={12} color={colors.primary} />
                           </View>
                         )}
                       </View>
@@ -550,13 +675,13 @@ export function Header({
 
             {/* Footer */}
             {notifications.length > 0 && (
-              <View style={styles.modalFooter}>
+              <View style={[styles.modalFooter, { borderTopColor: colors.border }]}>
                 <TouchableOpacity
                   style={styles.clearAllBtn}
                   onPress={handleClearAll}
                 >
-                  <Ionicons name="trash-outline" size={16} color={Colors.danger} />
-                  <Text style={styles.clearAllText}>Clear All Notifications</Text>
+                  <Ionicons name="trash-outline" size={16} color={colors.danger} />
+                  <Text style={[styles.clearAllText, typography.labelMedium, { color: colors.danger }]}>Clear All Notifications</Text>
                 </TouchableOpacity>
               </View>
             )}
@@ -569,17 +694,14 @@ export function Header({
 
 const styles = StyleSheet.create({
   container: {
-    backgroundColor: Colors.surface,
     paddingTop: Spacing.md,
     paddingBottom: Spacing.sm,
     paddingHorizontal: Spacing.md,
     borderBottomWidth: 1,
-    borderBottomColor: Colors.border,
   },
   mockBanner: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#FEF3C7',
     paddingVertical: 6,
     paddingHorizontal: 10,
     borderRadius: BorderRadius.sm,
@@ -587,7 +709,6 @@ const styles = StyleSheet.create({
   },
   mockBannerText: {
     fontSize: 11,
-    color: '#92400E',
     marginLeft: 6,
     flex: 1,
     fontWeight: '500',
@@ -596,13 +717,11 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    backgroundColor: '#FAF5FF',
-    borderWidth: 1,
-    borderColor: '#E9D5FF',
     paddingVertical: 6,
     paddingHorizontal: 10,
     borderRadius: BorderRadius.md,
     marginBottom: Spacing.sm,
+    borderWidth: 1,
   },
   rootLeft: {
     flexDirection: 'row',
@@ -641,7 +760,6 @@ const styles = StyleSheet.create({
   appName: {
     fontSize: 22,
     fontWeight: '800',
-    color: Colors.primary,
     letterSpacing: -0.5,
   },
   badge: {
@@ -657,23 +775,35 @@ const styles = StyleSheet.create({
   },
   subtitle: {
     fontSize: 13,
-    color: Colors.textSecondary,
     marginTop: 2,
+  },
+  actionsRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  actionButton: {
+    width: 40,
+    height: 40,
+    borderRadius: BorderRadius.full,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 1,
   },
   bellButton: {
     width: 40,
     height: 40,
     borderRadius: BorderRadius.full,
-    backgroundColor: Colors.background,
     alignItems: 'center',
     justifyContent: 'center',
     position: 'relative',
+    borderWidth: 1,
   },
   badgeCountPill: {
     position: 'absolute',
     top: 4,
     right: 4,
-    backgroundColor: Colors.danger,
+    backgroundColor: '#EF4444',
     borderRadius: 9,
     minWidth: 18,
     height: 18,
@@ -690,13 +820,9 @@ const styles = StyleSheet.create({
   },
   modalBackdrop: {
     flex: 1,
-    backgroundColor: 'rgba(0, 0, 0, 0.45)',
     justifyContent: 'flex-end',
   },
   modalContent: {
-    backgroundColor: '#FFFFFF',
-    borderTopLeftRadius: BorderRadius.xl,
-    borderTopRightRadius: BorderRadius.xl,
     maxHeight: '80%',
     minHeight: '40%',
     paddingBottom: Platform.OS === 'ios' ? 24 : 16,
@@ -709,7 +835,6 @@ const styles = StyleSheet.create({
     paddingTop: Spacing.md,
     paddingBottom: Spacing.sm,
     borderBottomWidth: 1,
-    borderBottomColor: Colors.border,
   },
   modalTitleRow: {
     flexDirection: 'row',
@@ -719,10 +844,8 @@ const styles = StyleSheet.create({
   modalTitle: {
     fontSize: 18,
     fontWeight: '800',
-    color: Colors.text,
   },
   unreadTag: {
-    backgroundColor: '#FEE2E2',
     paddingHorizontal: 8,
     paddingVertical: 2,
     borderRadius: BorderRadius.full,
@@ -730,7 +853,6 @@ const styles = StyleSheet.create({
   unreadTagText: {
     fontSize: 11,
     fontWeight: '700',
-    color: Colors.danger,
   },
   modalHeaderActions: {
     flexDirection: 'row',
@@ -744,13 +866,11 @@ const styles = StyleSheet.create({
   markReadText: {
     fontSize: 12,
     fontWeight: '600',
-    color: Colors.primary,
   },
   closeBtn: {
     width: 32,
     height: 32,
     borderRadius: 16,
-    backgroundColor: Colors.background,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -764,18 +884,14 @@ const styles = StyleSheet.create({
   notifCard: {
     flexDirection: 'row',
     alignItems: 'flex-start',
-    backgroundColor: Colors.background,
     padding: Spacing.md,
     borderRadius: BorderRadius.md,
     borderWidth: 1,
-    borderColor: Colors.border,
     position: 'relative',
   },
   notifCardUnread: {
-    backgroundColor: '#F8FAFC',
-    borderColor: '#CBD5E1',
     borderLeftWidth: 3.5,
-    borderLeftColor: Colors.primary,
+    borderLeftColor: '#1E3A8A',
   },
   notifIconBox: {
     width: 38,
@@ -797,21 +913,17 @@ const styles = StyleSheet.create({
   notifItemTitle: {
     fontSize: 14,
     fontWeight: '600',
-    color: Colors.text,
     flex: 1,
     marginRight: 6,
   },
   notifBoldTitle: {
     fontWeight: '800',
-    color: Colors.text,
   },
   notifTime: {
     fontSize: 11,
-    color: Colors.textMuted,
   },
   notifMessage: {
     fontSize: 12,
-    color: Colors.textSecondary,
     lineHeight: 16,
   },
   notifActionPrompt: {
@@ -823,7 +935,6 @@ const styles = StyleSheet.create({
   notifActionText: {
     fontSize: 11,
     fontWeight: '700',
-    color: Colors.primary,
   },
   unreadDot: {
     position: 'absolute',
@@ -832,7 +943,7 @@ const styles = StyleSheet.create({
     width: 7,
     height: 7,
     borderRadius: 3.5,
-    backgroundColor: Colors.primary,
+    backgroundColor: '#1E3A8A',
   },
   emptyNotifs: {
     alignItems: 'center',
@@ -843,12 +954,10 @@ const styles = StyleSheet.create({
   emptyTitle: {
     fontSize: 16,
     fontWeight: '700',
-    color: Colors.text,
     marginTop: Spacing.sm,
   },
   emptySubtitle: {
     fontSize: 13,
-    color: Colors.textSecondary,
     textAlign: 'center',
     marginTop: 4,
     lineHeight: 18,
@@ -857,7 +966,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.md,
     paddingTop: Spacing.sm,
     borderTopWidth: 1,
-    borderTopColor: Colors.border,
     alignItems: 'center',
   },
   clearAllBtn: {
@@ -869,7 +977,70 @@ const styles = StyleSheet.create({
   clearAllText: {
     fontSize: 12,
     fontWeight: '600',
-    color: Colors.danger,
+  },
+
+  // Theme Modal Styles
+  themeModalBackdrop: {
+    flex: 1,
+    backgroundColor: 'rgba(0, 0, 0, 0.5)',
+    justifyContent: 'flex-end',
+  },
+  themeModalContent: {
+    maxHeight: '70%',
+    paddingBottom: Platform.OS === 'ios' ? 24 : 16,
+  },
+  themeModalHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: Spacing.md,
+    paddingVertical: Spacing.md,
+    borderBottomWidth: 1,
+  },
+  themeModalTitle: {
+    fontSize: 18,
+    fontWeight: '800',
+  },
+  themeCloseBtn: {
+    padding: 4,
+  },
+  themeModalBody: {
+    padding: Spacing.md,
+    gap: 8,
+  },
+  themeOptionRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingVertical: 12,
+    paddingHorizontal: Spacing.md,
+    borderRadius: BorderRadius.md,
+  },
+  themeOptionIcon: {
+    width: 44,
+    height: 44,
+    borderRadius: BorderRadius.md,
+    backgroundColor: '#EFF6FF',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: Spacing.md,
+  },
+  themeOptionText: {
+    flex: 1,
+  },
+  themeOptionTitle: {
+    fontSize: 16,
+    fontWeight: '600',
+  },
+  themeOptionDesc: {
+    fontSize: 12,
+    marginTop: 2,
+  },
+  themeOptionRadio: {
+    width: 24,
+    height: 24,
+    borderRadius: 12,
+    borderWidth: 2,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
 });
-

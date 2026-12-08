@@ -1,8 +1,10 @@
 import React from 'react';
-import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { Colors, BorderRadius, Shadows, Spacing } from '@/constants/Theme';
 import { ServiceCategory } from '@/types';
+import { useTheme } from '@/context/ThemeContext';
+import { Spacing, BorderRadius, Shadows, Typography } from '@/constants/Theme';
+import { AnimatedPressable } from '@/components/ui';
 
 interface CategoryCardProps {
   category: ServiceCategory;
@@ -15,12 +17,18 @@ export function CategoryCard({
   onPress,
   compact = false,
 }: CategoryCardProps) {
+  const { colors, typography } = useTheme();
+
   if (compact) {
     return (
-      <TouchableOpacity
-        style={[styles.compactCard, Shadows.card]}
+      <AnimatedPressable
         onPress={onPress}
-        activeOpacity={0.7}
+        pressScale={0.95}
+        style={[
+          styles.compactCard,
+          { backgroundColor: colors.surface, borderColor: colors.border },
+          Shadows.card,
+        ]}
       >
         <View style={[styles.compactIconBox, { backgroundColor: category.bgLight }]}>
           <Ionicons
@@ -29,18 +37,22 @@ export function CategoryCard({
             color={category.color}
           />
         </View>
-        <Text style={styles.compactTitle} numberOfLines={1}>
+        <Text style={[styles.compactTitle, typography.labelMedium, { color: colors.text }]} numberOfLines={1}>
           {category.name}
         </Text>
-      </TouchableOpacity>
+      </AnimatedPressable>
     );
   }
 
   return (
-    <TouchableOpacity
-      style={[styles.fullCard, Shadows.card]}
+    <AnimatedPressable
       onPress={onPress}
-      activeOpacity={0.7}
+      pressScale={0.98}
+      style={[
+        styles.fullCard,
+        { backgroundColor: colors.surface, borderColor: colors.border },
+        Shadows.card,
+      ]}
     >
       <View style={styles.cardHeader}>
         <View style={[styles.iconBox, { backgroundColor: category.bgLight }]}>
@@ -51,43 +63,41 @@ export function CategoryCard({
           />
         </View>
         <View style={styles.titleContainer}>
-          <Text style={styles.title}>{category.name}</Text>
-          <Text style={styles.badgeCount}>
+          <Text style={[styles.title, typography.titleMedium, { color: colors.text }]}>{category.name}</Text>
+          <Text style={[styles.badgeCount, typography.bodySmall, { color: colors.textSecondary }]}>
             {category.popularServices.length} Services
           </Text>
         </View>
       </View>
 
-      <Text style={styles.description} numberOfLines={2}>
+      <Text style={[styles.description, typography.bodySmall, { color: colors.textSecondary }]} numberOfLines={2}>
         {category.description}
       </Text>
 
       <View style={styles.tagsContainer}>
         {category.popularServices.slice(0, 2).map((srv, index) => (
-          <View key={index} style={styles.tag}>
-            <Text style={styles.tagText}>{srv}</Text>
+          <View key={index} style={[styles.tag, { backgroundColor: colors.background, borderColor: colors.border }]}>
+            <Text style={[styles.tagText, typography.labelMedium, { color: colors.textSecondary }]}>{srv}</Text>
           </View>
         ))}
         {category.popularServices.length > 2 && (
-          <View style={[styles.tag, styles.moreTag]}>
-            <Text style={styles.moreTagText}>
+          <View style={[styles.tag, styles.moreTag, { backgroundColor: colors.accentLight, borderColor: 'transparent' }]}>
+            <Text style={[styles.moreTagText, typography.labelMedium, { color: colors.accent }]}>
               +{category.popularServices.length - 2} more
             </Text>
           </View>
         )}
       </View>
-    </TouchableOpacity>
+    </AnimatedPressable>
   );
 }
 
 const styles = StyleSheet.create({
   fullCard: {
-    backgroundColor: Colors.surface,
     borderRadius: BorderRadius.lg,
     padding: Spacing.md,
     marginBottom: Spacing.md,
     borderWidth: 1,
-    borderColor: Colors.border,
   },
   cardHeader: {
     flexDirection: 'row',
@@ -108,16 +118,13 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 16,
     fontWeight: '700',
-    color: Colors.text,
   },
   badgeCount: {
     fontSize: 12,
-    color: Colors.textSecondary,
     marginTop: 2,
   },
   description: {
     fontSize: 13,
-    color: Colors.textSecondary,
     lineHeight: 18,
     marginBottom: Spacing.sm,
   },
@@ -127,31 +134,25 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   tag: {
-    backgroundColor: Colors.background,
     paddingHorizontal: 8,
     paddingVertical: 4,
     borderRadius: BorderRadius.sm,
     borderWidth: 1,
-    borderColor: Colors.border,
   },
   tagText: {
     fontSize: 11,
-    color: Colors.textSecondary,
     fontWeight: '500',
   },
   moreTag: {
-    backgroundColor: Colors.accentLight,
     borderColor: 'transparent',
   },
   moreTagText: {
     fontSize: 11,
-    color: Colors.accent,
     fontWeight: '600',
   },
 
   // Compact layout (used in grid/horizontal carousels)
   compactCard: {
-    backgroundColor: Colors.surface,
     borderRadius: BorderRadius.md,
     padding: Spacing.sm,
     alignItems: 'center',
@@ -159,7 +160,6 @@ const styles = StyleSheet.create({
     width: 100,
     marginRight: Spacing.sm,
     borderWidth: 1,
-    borderColor: Colors.border,
   },
   compactIconBox: {
     width: 44,
@@ -172,7 +172,6 @@ const styles = StyleSheet.create({
   compactTitle: {
     fontSize: 12,
     fontWeight: '600',
-    color: Colors.text,
     textAlign: 'center',
   },
 });

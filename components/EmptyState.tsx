@@ -1,7 +1,8 @@
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { Colors, Spacing, BorderRadius } from '@/constants/Theme';
+import { useTheme } from '@/context/ThemeContext';
+import { Spacing, BorderRadius, Typography } from '@/constants/Theme';
 import { Button } from './Button';
 
 interface EmptyStateProps {
@@ -19,13 +20,15 @@ export function EmptyState({
   actionTitle,
   onActionPress,
 }: EmptyStateProps) {
+  const { colors, typography } = useTheme();
+
   return (
     <View style={styles.container}>
-      <View style={styles.iconCircle}>
-        <Ionicons name={icon} size={42} color={Colors.primary} />
+      <View style={[styles.iconCircle, { backgroundColor: colors.accentLight }]}>
+        <Ionicons name={icon} size={42} color={colors.primary} />
       </View>
-      <Text style={styles.title}>{title}</Text>
-      <Text style={styles.description}>{description}</Text>
+      <Text style={[styles.title, typography.titleLarge, { color: colors.text }]}>{title}</Text>
+      <Text style={[styles.description, typography.bodyMedium, { color: colors.textSecondary }]}>{description}</Text>
       {actionTitle && onActionPress && (
         <Button
           title={actionTitle}
@@ -49,7 +52,6 @@ const styles = StyleSheet.create({
     width: 80,
     height: 80,
     borderRadius: BorderRadius.full,
-    backgroundColor: Colors.accentLight,
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: Spacing.md,
@@ -57,13 +59,11 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 18,
     fontWeight: '700',
-    color: Colors.text,
     textAlign: 'center',
     marginBottom: Spacing.xs,
   },
   description: {
     fontSize: 14,
-    color: Colors.textSecondary,
     textAlign: 'center',
     lineHeight: 20,
     maxWidth: 280,
