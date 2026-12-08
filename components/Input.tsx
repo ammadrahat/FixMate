@@ -8,7 +8,8 @@ import {
   View,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { Colors, BorderRadius, Spacing } from '@/constants/Theme';
+import { BorderRadius, Spacing } from '@/constants/Theme';
+import { useTheme } from '@/context/ThemeContext';
 
 interface InputProps extends TextInputProps {
   label?: string;
@@ -25,30 +26,32 @@ export function Input({
   style,
   ...props
 }: InputProps) {
+  const { colors } = useTheme();
   const [isFocused, setIsFocused] = useState(false);
   const [showPassword, setShowPassword] = useState(!isPassword);
 
   return (
     <View style={styles.container}>
-      {label && <Text style={styles.label}>{label}</Text>}
+      {label && <Text style={[styles.label, { color: colors.text }]}>{label}</Text>}
       <View
         style={[
           styles.inputContainer,
-          isFocused && styles.focused,
-          Boolean(error) && styles.errorBorder,
+          { backgroundColor: colors.inputBackground, borderColor: colors.inputBorder },
+          isFocused && { borderColor: colors.primary },
+          Boolean(error) && { borderColor: colors.danger },
         ]}
       >
         {icon && (
           <Ionicons
             name={icon}
             size={20}
-            color={error ? Colors.danger : isFocused ? Colors.primary : Colors.textSecondary}
+            color={error ? colors.danger : isFocused ? colors.primary : colors.textSecondary}
             style={styles.leftIcon}
           />
         )}
         <TextInput
-          style={[styles.input, style]}
-          placeholderTextColor={Colors.textMuted}
+          style={[styles.input, { color: colors.text }, style]}
+          placeholderTextColor={colors.textMuted}
           secureTextEntry={isPassword && !showPassword}
           onFocus={() => setIsFocused(true)}
           onBlur={() => setIsFocused(false)}
@@ -63,12 +66,12 @@ export function Input({
             <Ionicons
               name={showPassword ? 'eye-off-outline' : 'eye-outline'}
               size={20}
-              color={Colors.textSecondary}
+              color={colors.textSecondary}
             />
           </TouchableOpacity>
         )}
       </View>
-      {Boolean(error) && <Text style={styles.errorText}>{error}</Text>}
+      {Boolean(error) && <Text style={[styles.errorText, { color: colors.danger }]}>{error}</Text>}
     </View>
   );
 }
@@ -81,24 +84,15 @@ const styles = StyleSheet.create({
   label: {
     fontSize: 14,
     fontWeight: '600',
-    color: Colors.text,
     marginBottom: 6,
   },
   inputContainer: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: Colors.surface,
     borderWidth: 1.5,
-    borderColor: Colors.border,
     borderRadius: BorderRadius.md,
     paddingHorizontal: Spacing.md,
     minHeight: 50,
-  },
-  focused: {
-    borderColor: Colors.primary,
-  },
-  errorBorder: {
-    borderColor: Colors.danger,
   },
   leftIcon: {
     marginRight: Spacing.sm,
@@ -108,12 +102,10 @@ const styles = StyleSheet.create({
   },
   input: {
     flex: 1,
-    color: Colors.text,
     fontSize: 15,
     paddingVertical: 12,
   },
   errorText: {
-    color: Colors.danger,
     fontSize: 12,
     marginTop: 4,
     marginLeft: 2,

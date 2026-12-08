@@ -1,18 +1,19 @@
-import React, { useEffect } from 'react';
+import React from 'react';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import { Redirect } from 'expo-router';
 import { useAuth } from '@/context/AuthContext';
-import { Colors } from '@/constants/Theme';
+import { useTheme } from '@/context/ThemeContext';
 
 export default function IndexGateway() {
   const { user, role, isLoading } = useAuth();
+  const { colors } = useTheme();
 
   if (isLoading) {
     return (
-      <View style={styles.container}>
-        <Text style={styles.logoText}>FixMate</Text>
-        <Text style={styles.tagline}>Home Services Marketplace</Text>
-        <ActivityIndicator size="large" color={Colors.primary} style={styles.loader} />
+      <View style={[styles.container, { backgroundColor: colors.background }]}>
+        <Text style={[styles.logoText, { color: colors.primary }]}>FixMate</Text>
+        <Text style={[styles.tagline, { color: colors.textSecondary }]}>Home Services Marketplace</Text>
+        <ActivityIndicator size="large" color={colors.primary} style={styles.loader} />
       </View>
     );
   }
@@ -33,19 +34,16 @@ export default function IndexGateway() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#FFFFFF',
     alignItems: 'center',
     justifyContent: 'center',
   },
   logoText: {
     fontSize: 32,
     fontWeight: '800',
-    color: Colors.primary,
     letterSpacing: -0.5,
   },
   tagline: {
     fontSize: 14,
-    color: Colors.textSecondary,
     marginTop: 6,
   },
   loader: {

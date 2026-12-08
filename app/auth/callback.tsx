@@ -4,9 +4,10 @@ import { useRouter } from 'expo-router';
 import * as Linking from 'expo-linking';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { supabase, isSupabaseConfigured } from '@/lib/supabase';
-import { Colors } from '@/constants/Theme';
+import { useTheme } from '@/context/ThemeContext';
 
 export default function AuthCallback() {
+  const { colors } = useTheme();
   const router = useRouter();
   const [statusMessage, setStatusMessage] = useState('Verifying your Google account...');
 
@@ -169,9 +170,9 @@ export default function AuthCallback() {
   }, [router]);
 
   return (
-    <View style={styles.container}>
-      <ActivityIndicator size="large" color={Colors.primary} />
-      <Text style={styles.text}>{statusMessage}</Text>
+    <View style={[styles.container, { backgroundColor: colors.background }]}>
+      <ActivityIndicator size="large" color={colors.primary} />
+      <Text style={[styles.text, { color: colors.textSecondary }]}>{statusMessage}</Text>
     </View>
   );
 }
@@ -181,13 +182,11 @@ const styles = StyleSheet.create({
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
-    backgroundColor: '#FFFFFF',
     padding: 24,
   },
   text: {
     marginTop: 16,
     fontSize: 15,
-    color: Colors.textSecondary,
     fontWeight: '500',
     textAlign: 'center',
   },

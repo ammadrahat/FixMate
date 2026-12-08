@@ -60,6 +60,10 @@ export const SearchBar = forwardRef<{ focus: () => void; clear: () => void }, Se
     }, [value]);
 
     useEffect(() => {
+      inputBorderColor.value = withTiming(focused ? colors.primary : colors.border, { duration: 150 });
+    }, [focused, colors.primary, colors.border]);
+
+    useEffect(() => {
       if (focused && recentSearches.length > 0) {
         containerHeight.value = withSpring(Math.min(recentSearches.length * 40 + 60, 200), { damping: 20 });
         containerOpacity.value = withTiming(1, { duration: 200 });
@@ -115,7 +119,7 @@ export const SearchBar = forwardRef<{ focus: () => void; clear: () => void }, Se
 
     return (
       <View style={[styles.container, style]}>
-        <View style={styles.inputWrapper}>
+        <View style={[styles.inputWrapper, { backgroundColor: colors.inputBackground, borderColor: focused ? colors.primary : colors.inputBorder }]}>
           <Ionicons
             name="search"
             size={20}
@@ -134,7 +138,7 @@ export const SearchBar = forwardRef<{ focus: () => void; clear: () => void }, Se
             style={[
               styles.input,
               animatedInputStyle as any,
-              { color: colors.text, backgroundColor: colors.inputBackground },
+              { color: colors.text, backgroundColor: 'transparent' },
             ]}
             autoCapitalize="none"
             autoCorrect={false}
@@ -151,7 +155,14 @@ export const SearchBar = forwardRef<{ focus: () => void; clear: () => void }, Se
           )}
         </View>
 
-        <Animated.View style={[styles.recentContainer, animatedContainerStyle]} pointerEvents={focused ? 'auto' : 'none'}>
+        <Animated.View
+          style={[
+            styles.recentContainer,
+            { backgroundColor: colors.surface, borderColor: colors.border },
+            animatedContainerStyle,
+          ]}
+          pointerEvents={focused ? 'auto' : 'none'}
+        >
           {focused && recentSearches.length > 0 && (
             <View style={styles.recentContent}>
               <View style={styles.recentHeader}>
@@ -167,7 +178,7 @@ export const SearchBar = forwardRef<{ focus: () => void; clear: () => void }, Se
                   <TouchableOpacity
                     key={`${search}-${index}`}
                     onPress={() => handleRecentPress(search)}
-                    style={styles.recentChip}
+                    style={[styles.recentChip, { backgroundColor: colors.background, borderColor: colors.border }]}
                     activeOpacity={0.7}
                   >
                     <Ionicons name="time-outline" size={14} color={colors.textMuted} style={{ marginRight: 6 }} />
@@ -190,9 +201,7 @@ const styles = StyleSheet.create({
   inputWrapper: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#F8FAFC',
     borderWidth: 1,
-    borderColor: '#E2E8F0',
     borderRadius: 12,
     paddingHorizontal: 12,
     height: 48,
@@ -219,10 +228,8 @@ const styles = StyleSheet.create({
     top: 52,
     left: 0,
     right: 0,
-    backgroundColor: '#FFFFFF',
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: '#E2E8F0',
     overflow: 'hidden',
     elevation: 8,
     shadowColor: '#000',
@@ -257,9 +264,7 @@ const styles = StyleSheet.create({
   recentChip: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#F8FAFC',
     borderWidth: 1,
-    borderColor: '#E2E8F0',
     borderRadius: 20,
     paddingHorizontal: 12,
     paddingVertical: 8,

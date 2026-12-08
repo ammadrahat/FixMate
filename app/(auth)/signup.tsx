@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import {
   StyleSheet,
   Text,
@@ -13,7 +13,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
-import { Colors, Spacing, BorderRadius, Shadows } from '@/constants/Theme';
+import { Spacing, BorderRadius, Shadows, ColorsType } from '@/constants/Theme';
 import { PREDEFINED_TRADES } from '@/constants/Categories';
 import { Input } from '@/components/Input';
 import { Button } from '@/components/Button';
@@ -27,10 +27,13 @@ import {
 import { PhoneVerificationModal } from '@/components/PhoneVerificationModal';
 import { validatePakistaniPhone } from '@/lib/phoneVerification';
 import { useAuth } from '@/context/AuthContext';
+import { useTheme } from '@/context/ThemeContext';
 import { UserRole } from '@/types';
 
 
 export default function SignupScreen() {
+  const { colors, isDark } = useTheme();
+  const styles = useMemo(() => createStyles(colors, isDark), [colors, isDark]);
   const router = useRouter();
   const { signup, saveSecurityQuestion, loginWithGoogle } = useAuth();
 
@@ -210,7 +213,7 @@ export default function SignupScreen() {
             onPress={() => router.back()}
             activeOpacity={0.7}
           >
-            <Ionicons name="arrow-back" size={24} color={Colors.text} />
+            <Ionicons name="arrow-back" size={24} color={colors.text} />
           </TouchableOpacity>
 
           <View style={styles.header}>
@@ -235,7 +238,7 @@ export default function SignupScreen() {
                 <Ionicons
                   name="person"
                   size={20}
-                  color={role === 'customer' ? '#FFFFFF' : Colors.textSecondary}
+                  color={role === 'customer' ? '#FFFFFF' : colors.textSecondary}
                 />
                 <Text
                   style={[
@@ -258,7 +261,7 @@ export default function SignupScreen() {
                 <Ionicons
                   name="construct"
                   size={20}
-                  color={role === 'provider' ? '#FFFFFF' : Colors.textSecondary}
+                  color={role === 'provider' ? '#FFFFFF' : colors.textSecondary}
                 />
                 <Text
                   style={[
@@ -281,7 +284,7 @@ export default function SignupScreen() {
           {/* Error Banner */}
           {Boolean(errorMessage) && (
             <View style={styles.errorBanner}>
-              <Ionicons name="alert-circle" size={18} color={Colors.danger} />
+              <Ionicons name="alert-circle" size={18} color={colors.danger} />
               <Text style={styles.errorBannerText}>{errorMessage}</Text>
             </View>
           )}
@@ -314,7 +317,7 @@ export default function SignupScreen() {
               <Text style={styles.fieldLabel}>Phone Number</Text>
               {isPhoneVerified ? (
                 <View style={styles.verifiedTag}>
-                  <Ionicons name="shield-checkmark" size={12} color="#15803D" />
+                  <Ionicons name="shield-checkmark" size={12} color={isDark ? '#6EE7B7' : '#15803D'} />
                   <Text style={styles.verifiedTagText}>Verified</Text>
                 </View>
               ) : (
@@ -323,7 +326,7 @@ export default function SignupScreen() {
                   onPress={() => setPhoneModalVisible(true)}
                   activeOpacity={0.7}
                 >
-                  <Ionicons name="shield-outline" size={12} color={Colors.primary} />
+                  <Ionicons name="shield-outline" size={12} color={colors.primary} />
                   <Text style={styles.verifyLinkText}>Verify Free (OTP)</Text>
                 </TouchableOpacity>
               )}
@@ -455,7 +458,7 @@ export default function SignupScreen() {
           {/* Security Question Section (for password reset fallback) */}
           <View style={styles.sqSection}>
             <View style={styles.sqHeader}>
-              <Ionicons name="shield-checkmark" size={18} color="#7C3AED" />
+              <Ionicons name="shield-checkmark" size={18} color={isDark ? '#C4B5FD' : '#7C3AED'} />
               <View style={{ flex: 1 }}>
                 <Text style={styles.sqTitle}>Security Question <Text style={styles.sqOptional}>(optional)</Text></Text>
                 <Text style={styles.sqDesc}>
@@ -472,7 +475,7 @@ export default function SignupScreen() {
               activeOpacity={0.8}
             >
               <Text style={styles.sqPickerText} numberOfLines={2}>{securityQuestion}</Text>
-              <Ionicons name={showSqPicker ? 'chevron-up' : 'chevron-down'} size={16} color={Colors.textSecondary} />
+              <Ionicons name={showSqPicker ? 'chevron-up' : 'chevron-down'} size={16} color={colors.textSecondary} />
             </TouchableOpacity>
 
             {showSqPicker && (
@@ -487,7 +490,7 @@ export default function SignupScreen() {
                       {q}
                     </Text>
                     {securityQuestion === q && (
-                      <Ionicons name="checkmark" size={14} color={Colors.primary} />
+                      <Ionicons name="checkmark" size={14} color={colors.primary} />
                     )}
                   </TouchableOpacity>
                 ))}
@@ -528,7 +531,7 @@ export default function SignupScreen() {
             activeOpacity={0.8}
           >
             {googleLoading ? (
-              <ActivityIndicator size="small" color={Colors.text} />
+              <ActivityIndicator size="small" color={colors.text} />
             ) : (
               <>
                 <Ionicons name="logo-google" size={18} color="#EA4335" />
@@ -563,315 +566,316 @@ export default function SignupScreen() {
 }
 
 
-const styles = StyleSheet.create({
-  safeArea: {
-    flex: 1,
-    backgroundColor: '#FFFFFF',
-  },
-  container: {
-    paddingHorizontal: Spacing.lg,
-    paddingBottom: Spacing.xl,
-  },
-  backButton: {
-    marginTop: Spacing.sm,
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  header: {
-    marginVertical: Spacing.md,
-  },
-  title: {
-    fontSize: 28,
-    fontWeight: '800',
-    color: Colors.text,
-  },
-  subtitle: {
-    fontSize: 15,
-    color: Colors.textSecondary,
-    marginTop: 4,
-  },
-  roleContainer: {
-    marginBottom: Spacing.lg,
-  },
-  roleLabel: {
-    fontSize: 14,
-    fontWeight: '600',
-    color: Colors.text,
-    marginBottom: 8,
-  },
-  roleSelector: {
-    flexDirection: 'row',
-    backgroundColor: Colors.background,
-    borderRadius: BorderRadius.md,
-    padding: 4,
-    borderWidth: 1,
-    borderColor: Colors.border,
-  },
-  roleButton: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingVertical: 12,
-    borderRadius: BorderRadius.sm,
-    gap: 8,
-  },
-  roleButtonActive: {
-    backgroundColor: Colors.primary,
-    ...Shadows.card,
-  },
-  roleButtonText: {
-    fontSize: 14,
-    fontWeight: '600',
-    color: Colors.textSecondary,
-  },
-  roleButtonTextActive: {
-    color: '#FFFFFF',
-    fontWeight: '700',
-  },
-  roleExplanation: {
-    fontSize: 12,
-    color: Colors.textSecondary,
-    marginTop: 8,
-    fontStyle: 'italic',
-  },
-  errorBanner: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: Colors.dangerLight,
-    padding: Spacing.md,
-    borderRadius: BorderRadius.md,
-    marginBottom: Spacing.md,
-    borderWidth: 1,
-    borderColor: '#FECACA',
-  },
-  errorBannerText: {
-    color: Colors.danger,
-    fontSize: 13,
-    marginLeft: 8,
-    flex: 1,
-    fontWeight: '500',
-  },
-  providerSection: {
-    marginTop: Spacing.xs,
-    marginBottom: Spacing.md,
-  },
-  divider: {
-    height: 1,
-    backgroundColor: Colors.border,
-    marginVertical: Spacing.md,
-  },
-  providerSectionTitle: {
-    fontSize: 16,
-    fontWeight: '700',
-    color: Colors.primary,
-    marginBottom: Spacing.md,
-  },
-  fieldLabel: {
-    fontSize: 14,
-    fontWeight: '600',
-    color: Colors.text,
-    marginBottom: 8,
-  },
-  tradeChipsContainer: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 8,
-    marginBottom: Spacing.md,
-  },
-  tradeChip: {
-    backgroundColor: Colors.background,
-    borderWidth: 1,
-    borderColor: Colors.border,
-    borderRadius: BorderRadius.full,
-    paddingVertical: 8,
-    paddingHorizontal: 14,
-  },
-  tradeChipActive: {
-    backgroundColor: Colors.primaryLight,
-    borderColor: Colors.primary,
-  },
-  tradeChipText: {
-    fontSize: 13,
-    color: Colors.text,
-    fontWeight: '500',
-  },
-  tradeChipTextActive: {
-    color: '#FFFFFF',
-    fontWeight: '700',
-  },
-  fieldError: {
-    color: Colors.danger,
-    fontSize: 12,
-    marginBottom: Spacing.sm,
-  },
-  submitButton: {
-    marginTop: Spacing.md,
-    marginBottom: Spacing.lg,
-  },
-  footer: {
-    flexDirection: 'row',
-    justifyContent: 'center',
-    alignItems: 'center',
-    paddingBottom: Spacing.md,
-  },
-  footerText: {
-    fontSize: 14,
-    color: Colors.textSecondary,
-  },
-  loginLink: {
-    fontSize: 14,
-    fontWeight: '700',
-    color: Colors.primary,
-  },
-  phoneGroup: {
-    marginBottom: Spacing.sm,
-  },
-  phoneLabelRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 6,
-  },
-  verifiedTag: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    backgroundColor: '#DCFCE7',
-    paddingHorizontal: 8,
-    paddingVertical: 2,
-    borderRadius: BorderRadius.full,
-  },
-  verifiedTagText: {
-    fontSize: 11,
-    fontWeight: '700',
-    color: '#15803D',
-  },
-  verifyLink: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    backgroundColor: '#EFF6FF',
-    paddingHorizontal: 8,
-    paddingVertical: 2,
-    borderRadius: BorderRadius.full,
-    borderWidth: 1,
-    borderColor: '#BFDBFE',
-  },
-  verifyLinkText: {
-    fontSize: 11,
-    fontWeight: '700',
-    color: Colors.primary,
-  },
-  phoneInputRow: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    gap: 8,
-  },
-  verifyInlineBtn: {
-    backgroundColor: Colors.primary,
-    paddingHorizontal: 12,
-    height: 48,
-    borderRadius: BorderRadius.md,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  verifyInlineBtnText: {
-    color: '#FFFFFF',
-    fontSize: 13,
-    fontWeight: '700',
-  },
-  // Security question styles
-  sqSection: {
-    marginTop: Spacing.lg,
-    backgroundColor: '#FAF5FF',
-    borderRadius: BorderRadius.md,
-    borderWidth: 1,
-    borderColor: '#DDD6FE',
-    padding: Spacing.md,
-  },
-  sqHeader: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    gap: 10,
-    marginBottom: Spacing.md,
-  },
-  sqTitle: { fontSize: 14, fontWeight: '700', color: '#5B21B6' },
-  sqOptional: { fontSize: 12, fontWeight: '400', color: Colors.textSecondary },
-  sqDesc: { fontSize: 12, color: Colors.textSecondary, marginTop: 2, lineHeight: 16 },
-  sqFieldLabel: { fontSize: 13, fontWeight: '600', color: Colors.text, marginBottom: 6 },
-  sqPickerBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    backgroundColor: '#FFFFFF',
-    borderRadius: BorderRadius.sm,
-    borderWidth: 1,
-    borderColor: '#C4B5FD',
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    marginBottom: 4,
-    gap: 8,
-  },
-  sqPickerText: { fontSize: 13, color: Colors.text, flex: 1 },
-  sqDropdown: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: BorderRadius.sm,
-    borderWidth: 1,
-    borderColor: '#C4B5FD',
-    marginBottom: Spacing.sm,
-    overflow: 'hidden',
-  },
-  sqOption: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    borderBottomWidth: 1,
-    borderBottomColor: '#EDE9FE',
-    gap: 8,
-  },
-  sqOptionActive: { backgroundColor: '#F5F3FF' },
-  sqOptionText: { fontSize: 13, color: Colors.text, flex: 1 },
-  sqOptionTextActive: { fontWeight: '600', color: '#5B21B6' },
+const createStyles = (colors: ColorsType, isDark: boolean) =>
+  StyleSheet.create({
+    safeArea: {
+      flex: 1,
+      backgroundColor: colors.background,
+    },
+    container: {
+      paddingHorizontal: Spacing.lg,
+      paddingBottom: Spacing.xl,
+    },
+    backButton: {
+      marginTop: Spacing.sm,
+      width: 40,
+      height: 40,
+      borderRadius: 20,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    header: {
+      marginVertical: Spacing.md,
+    },
+    title: {
+      fontSize: 28,
+      fontWeight: '800',
+      color: colors.text,
+    },
+    subtitle: {
+      fontSize: 15,
+      color: colors.textSecondary,
+      marginTop: 4,
+    },
+    roleContainer: {
+      marginBottom: Spacing.lg,
+    },
+    roleLabel: {
+      fontSize: 14,
+      fontWeight: '600',
+      color: colors.text,
+      marginBottom: 8,
+    },
+    roleSelector: {
+      flexDirection: 'row',
+      backgroundColor: colors.surface,
+      borderRadius: BorderRadius.md,
+      padding: 4,
+      borderWidth: 1,
+      borderColor: colors.border,
+    },
+    roleButton: {
+      flex: 1,
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+      paddingVertical: 12,
+      borderRadius: BorderRadius.sm,
+      gap: 8,
+    },
+    roleButtonActive: {
+      backgroundColor: colors.primary,
+      ...Shadows.card,
+    },
+    roleButtonText: {
+      fontSize: 14,
+      fontWeight: '600',
+      color: colors.textSecondary,
+    },
+    roleButtonTextActive: {
+      color: '#FFFFFF',
+      fontWeight: '700',
+    },
+    roleExplanation: {
+      fontSize: 12,
+      color: colors.textSecondary,
+      marginTop: 8,
+      fontStyle: 'italic',
+    },
+    errorBanner: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      backgroundColor: colors.dangerLight,
+      padding: Spacing.md,
+      borderRadius: BorderRadius.md,
+      marginBottom: Spacing.md,
+      borderWidth: 1,
+      borderColor: colors.danger,
+    },
+    errorBannerText: {
+      color: isDark ? '#FCA5A5' : colors.danger,
+      fontSize: 13,
+      marginLeft: 8,
+      flex: 1,
+      fontWeight: '500',
+    },
+    providerSection: {
+      marginTop: Spacing.xs,
+      marginBottom: Spacing.md,
+    },
+    divider: {
+      height: 1,
+      backgroundColor: colors.border,
+      marginVertical: Spacing.md,
+    },
+    providerSectionTitle: {
+      fontSize: 16,
+      fontWeight: '700',
+      color: colors.primary,
+      marginBottom: Spacing.md,
+    },
+    fieldLabel: {
+      fontSize: 14,
+      fontWeight: '600',
+      color: colors.text,
+      marginBottom: 8,
+    },
+    tradeChipsContainer: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      gap: 8,
+      marginBottom: Spacing.md,
+    },
+    tradeChip: {
+      backgroundColor: colors.surface,
+      borderWidth: 1,
+      borderColor: colors.border,
+      borderRadius: BorderRadius.full,
+      paddingVertical: 8,
+      paddingHorizontal: 14,
+    },
+    tradeChipActive: {
+      backgroundColor: colors.primary,
+      borderColor: colors.primary,
+    },
+    tradeChipText: {
+      fontSize: 13,
+      color: colors.text,
+      fontWeight: '500',
+    },
+    tradeChipTextActive: {
+      color: '#FFFFFF',
+      fontWeight: '700',
+    },
+    fieldError: {
+      color: colors.danger,
+      fontSize: 12,
+      marginBottom: Spacing.sm,
+    },
+    submitButton: {
+      marginTop: Spacing.md,
+      marginBottom: Spacing.lg,
+    },
+    footer: {
+      flexDirection: 'row',
+      justifyContent: 'center',
+      alignItems: 'center',
+      paddingBottom: Spacing.md,
+    },
+    footerText: {
+      fontSize: 14,
+      color: colors.textSecondary,
+    },
+    loginLink: {
+      fontSize: 14,
+      fontWeight: '700',
+      color: colors.primary,
+    },
+    phoneGroup: {
+      marginBottom: Spacing.sm,
+    },
+    phoneLabelRow: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      alignItems: 'center',
+      marginBottom: 6,
+    },
+    verifiedTag: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 4,
+      backgroundColor: colors.successLight,
+      paddingHorizontal: 8,
+      paddingVertical: 2,
+      borderRadius: BorderRadius.full,
+    },
+    verifiedTagText: {
+      fontSize: 11,
+      fontWeight: '700',
+      color: isDark ? '#6EE7B7' : '#15803D',
+    },
+    verifyLink: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 4,
+      backgroundColor: colors.accentLight,
+      paddingHorizontal: 8,
+      paddingVertical: 2,
+      borderRadius: BorderRadius.full,
+      borderWidth: 1,
+      borderColor: colors.primary,
+    },
+    verifyLinkText: {
+      fontSize: 11,
+      fontWeight: '700',
+      color: isDark ? '#E0F2FE' : colors.primary,
+    },
+    phoneInputRow: {
+      flexDirection: 'row',
+      alignItems: 'flex-start',
+      gap: 8,
+    },
+    verifyInlineBtn: {
+      backgroundColor: colors.primary,
+      paddingHorizontal: 12,
+      height: 50,
+      borderRadius: BorderRadius.md,
+      justifyContent: 'center',
+      alignItems: 'center',
+    },
+    verifyInlineBtnText: {
+      color: '#FFFFFF',
+      fontSize: 13,
+      fontWeight: '700',
+    },
+    // Security question styles
+    sqSection: {
+      marginTop: Spacing.lg,
+      backgroundColor: isDark ? '#2E1065' : '#FAF5FF',
+      borderRadius: BorderRadius.md,
+      borderWidth: 1,
+      borderColor: isDark ? '#6D28D9' : '#DDD6FE',
+      padding: Spacing.md,
+    },
+    sqHeader: {
+      flexDirection: 'row',
+      alignItems: 'flex-start',
+      gap: 10,
+      marginBottom: Spacing.md,
+    },
+    sqTitle: { fontSize: 14, fontWeight: '700', color: isDark ? '#E9D5FF' : '#5B21B6' },
+    sqOptional: { fontSize: 12, fontWeight: '400', color: colors.textSecondary },
+    sqDesc: { fontSize: 12, color: colors.textSecondary, marginTop: 2, lineHeight: 16 },
+    sqFieldLabel: { fontSize: 13, fontWeight: '600', color: colors.text, marginBottom: 6 },
+    sqPickerBtn: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      backgroundColor: colors.surface,
+      borderRadius: BorderRadius.sm,
+      borderWidth: 1,
+      borderColor: isDark ? '#7C3AED' : '#C4B5FD',
+      paddingHorizontal: 12,
+      paddingVertical: 10,
+      marginBottom: 4,
+      gap: 8,
+    },
+    sqPickerText: { fontSize: 13, color: colors.text, flex: 1 },
+    sqDropdown: {
+      backgroundColor: colors.surface,
+      borderRadius: BorderRadius.sm,
+      borderWidth: 1,
+      borderColor: isDark ? '#7C3AED' : '#C4B5FD',
+      marginBottom: Spacing.sm,
+      overflow: 'hidden',
+    },
+    sqOption: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      paddingHorizontal: 12,
+      paddingVertical: 10,
+      borderBottomWidth: 1,
+      borderBottomColor: colors.divider,
+      gap: 8,
+    },
+    sqOptionActive: { backgroundColor: isDark ? '#3B0764' : '#F5F3FF' },
+    sqOptionText: { fontSize: 13, color: colors.text, flex: 1 },
+    sqOptionTextActive: { fontWeight: '600', color: isDark ? '#E9D5FF' : '#5B21B6' },
 
-  orDivider: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginVertical: 14,
-    gap: 8,
-  },
-  orLine: {
-    flex: 1,
-    height: 1,
-    backgroundColor: '#E2E8F0',
-  },
-  orText: {
-    fontSize: 12,
-    color: Colors.textSecondary,
-    fontWeight: '600',
-  },
-  googleButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: '#FFFFFF',
-    borderWidth: 1.5,
-    borderColor: '#E2E8F0',
-    borderRadius: BorderRadius.md,
-    paddingVertical: 12,
-    paddingHorizontal: Spacing.md,
-    gap: 10,
-    ...Shadows.card,
-  },
-  googleButtonText: {
-    fontSize: 14,
-    fontWeight: '700',
-    color: Colors.text,
-  },
-});
+    orDivider: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      marginVertical: 14,
+      gap: 8,
+    },
+    orLine: {
+      flex: 1,
+      height: 1,
+      backgroundColor: colors.border,
+    },
+    orText: {
+      fontSize: 12,
+      color: colors.textSecondary,
+      fontWeight: '600',
+    },
+    googleButton: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+      backgroundColor: colors.surface,
+      borderWidth: 1.5,
+      borderColor: colors.border,
+      borderRadius: BorderRadius.md,
+      paddingVertical: 12,
+      paddingHorizontal: Spacing.md,
+      gap: 10,
+      ...Shadows.card,
+    },
+    googleButtonText: {
+      fontSize: 14,
+      fontWeight: '700',
+      color: colors.text,
+    },
+  });
 

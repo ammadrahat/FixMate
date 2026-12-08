@@ -381,11 +381,14 @@ export function Header({
   const isCustomerPath = pathname?.includes('(customer)');
   const isProviderPath = pathname?.includes('(provider)');
 
-  const handleThemeToggle = useCallback(async () => {
-    lightImpact();
-    await toggleMode();
-    setThemeModalVisible(false);
-  }, [lightImpact, toggleMode]);
+  const handleSelectThemeMode = useCallback(
+    async (nextMode: 'light' | 'dark' | 'system') => {
+      lightImpact();
+      setThemeModalVisible(false);
+      await setMode(nextMode);
+    },
+    [lightImpact, setMode]
+  );
 
   return (
     <View style={[styles.container, { backgroundColor: colors.surface, borderBottomColor: colors.border }]}>
@@ -400,10 +403,20 @@ export function Header({
 
       {/* Root Admin Elevated Banner & Portal Switcher */}
       {isRoot && (
-        <View style={[styles.rootBanner, { backgroundColor: '#FAF5FF', borderColor: '#E9D5FF' }]}>
+        <View
+          style={[
+            styles.rootBanner,
+            {
+              backgroundColor: isDark ? '#3B0764' : '#FAF5FF',
+              borderColor: isDark ? '#6B21A8' : '#E9D5FF',
+            },
+          ]}
+        >
           <View style={styles.rootLeft}>
-            <Ionicons name="shield-checkmark" size={16} color="#7E22CE" />
-            <Text style={styles.rootBannerText}>Root Superuser: Elevated Delete Privileges</Text>
+            <Ionicons name="shield-checkmark" size={16} color={isDark ? '#E9D5FF' : '#7E22CE'} />
+            <Text style={[styles.rootBannerText, { color: isDark ? '#E9D5FF' : '#6B21A8' }]}>
+              Root Superuser: Elevated Delete Privileges
+            </Text>
           </View>
           <TouchableOpacity
             style={styles.rootSwitchBtn}
@@ -433,7 +446,7 @@ export function Header({
                   styles.badge,
                   {
                     backgroundColor: isRoot
-                      ? '#F3E8FF'
+                      ? (isDark ? '#3B0764' : '#F3E8FF')
                       : role === 'provider'
                       ? colors.accentLight
                       : colors.successLight,
@@ -446,7 +459,7 @@ export function Header({
                     typography.labelMedium,
                     {
                       color: isRoot
-                        ? '#7E22CE'
+                        ? (isDark ? '#E9D5FF' : '#7E22CE')
                         : role === 'provider'
                         ? colors.accent
                         : colors.success,
@@ -492,7 +505,7 @@ export function Header({
           >
             <Ionicons name="notifications-outline" size={22} color={colors.text} />
             {unreadCount > 0 && (
-              <View style={styles.badgeCountPill}>
+              <View style={[styles.badgeCountPill, { backgroundColor: colors.danger, borderColor: colors.surface }]}>
                 <Text style={styles.badgeCountText}>{unreadCount > 9 ? '9+' : unreadCount}</Text>
               </View>
             )}
@@ -507,7 +520,12 @@ export function Header({
         animationType="fade"
         onRequestClose={() => setThemeModalVisible(false)}
       >
-        <View style={styles.themeModalBackdrop}>
+        <View style={[styles.themeModalBackdrop, { backgroundColor: colors.modalBackdrop }]}>
+          <TouchableOpacity
+            style={StyleSheet.absoluteFill}
+            activeOpacity={1}
+            onPress={() => setThemeModalVisible(false)}
+          />
           <View style={[styles.themeModalContent, { backgroundColor: colors.surface, borderTopLeftRadius: BorderRadius.xl, borderTopRightRadius: BorderRadius.xl }]}>
             <View style={[styles.themeModalHeader, { borderBottomColor: colors.border }]}>
               <Text style={[styles.themeModalTitle, typography.titleLarge, { color: colors.text }]}>Appearance</Text>
@@ -516,62 +534,52 @@ export function Header({
               </TouchableOpacity>
             </View>
             <ScrollView contentContainerStyle={styles.themeModalBody} showsVerticalScrollIndicator={false}>
-              <View style={styles.themeOptionRow}>
-                <View style={styles.themeOptionIcon}>
-                  <Ionicons name="sunny-outline" size={24} color={colors.primary} />
-                </View>
-                <View style={styles.themeOptionText}>
-                  <Text style={[styles.themeOptionTitle, typography.bodyLarge, { color: colors.text }]}>Light</Text>
-                  <Text style={[styles.themeOptionDesc, typography.bodySmall, { color: colors.textSecondary }]}>Always use light mode</Text>
-                </View>
-                <TouchableOpacity
-                  style={[
-                    styles.themeOptionRadio,
-                    { borderColor: !isDark ? colors.primary : colors.border },
-                    !isDark ? { backgroundColor: `${colors.primary}20` } : null,
-                  ]}
-                  onPress={() => setMode('light')}
-                >
-                  {!isDark && <Ionicons name="checkmark" size={16} color={colors.primary} />}
-                </TouchableOpacity>
-              </View>
-              <View style={styles.themeOptionRow}>
-                <View style={styles.themeOptionIcon}>
-                  <Ionicons name="moon-outline" size={24} color={colors.primary} />
-                </View>
-                <View style={styles.themeOptionText}>
-                  <Text style={[styles.themeOptionTitle, typography.bodyLarge, { color: colors.text }]}>Dark</Text>
-                  <Text style={[styles.themeOptionDesc, typography.bodySmall, { color: colors.textSecondary }]}>Always use dark mode</Text>
-                </View>
-                <TouchableOpacity
-                  style={[
-                    styles.themeOptionRadio,
-                    { borderColor: isDark ? colors.primary : colors.border },
-                    isDark ? { backgroundColor: `${colors.primary}20` } : null,
-                  ]}
-                  onPress={() => setMode('dark')}
-                >
-                  {isDark && <Ionicons name="checkmark" size={16} color={colors.primary} />}
-                </TouchableOpacity>
-              </View>
-              <View style={styles.themeOptionRow}>
-                <View style={styles.themeOptionIcon}>
-                  <Ionicons name="contrast-outline" size={24} color={colors.primary} />
-                </View>
-                <View style={styles.themeOptionText}>
-                  <Text style={[styles.themeOptionTitle, typography.bodyLarge, { color: colors.text }]}>System</Text>
-                  <Text style={[styles.themeOptionDesc, typography.bodySmall, { color: colors.textSecondary }]}>Match device settings</Text>
-                </View>
-                <TouchableOpacity
-                  style={[
-                    styles.themeOptionRadio,
-                    { borderColor: mode === 'system' ? colors.primary : colors.border },
-                  ]}
-                  onPress={() => setMode('system')}
-                >
-                  {mode === 'system' && <Ionicons name="checkmark" size={16} color={colors.primary} />}
-                </TouchableOpacity>
-              </View>
+              {(
+                [
+                  { key: 'light', title: 'Light', desc: 'Always use light mode', icon: 'sunny-outline' },
+                  { key: 'dark', title: 'Dark', desc: 'Always use dark mode', icon: 'moon-outline' },
+                  { key: 'system', title: 'System', desc: 'Match device settings', icon: 'contrast-outline' },
+                ] as const
+              ).map((option) => {
+                const selected = mode === option.key;
+                return (
+                  <TouchableOpacity
+                    key={option.key}
+                    style={[
+                      styles.themeOptionRow,
+                      selected && { backgroundColor: isDark ? `${colors.primary}18` : colors.accentLight },
+                    ]}
+                    activeOpacity={0.75}
+                    onPress={() => handleSelectThemeMode(option.key)}
+                  >
+                    <View
+                      style={[
+                        styles.themeOptionIcon,
+                        { backgroundColor: isDark ? `${colors.primary}22` : colors.accentLight },
+                      ]}
+                    >
+                      <Ionicons name={option.icon} size={24} color={colors.primary} />
+                    </View>
+                    <View style={styles.themeOptionText}>
+                      <Text style={[styles.themeOptionTitle, typography.bodyLarge, { color: colors.text }]}>
+                        {option.title}
+                      </Text>
+                      <Text style={[styles.themeOptionDesc, typography.bodySmall, { color: colors.textSecondary }]}>
+                        {option.desc}
+                      </Text>
+                    </View>
+                    <View
+                      style={[
+                        styles.themeOptionRadio,
+                        { borderColor: selected ? colors.primary : colors.border },
+                        selected ? { backgroundColor: `${colors.primary}20` } : null,
+                      ]}
+                    >
+                      {selected && <Ionicons name="checkmark" size={16} color={colors.primary} />}
+                    </View>
+                  </TouchableOpacity>
+                );
+              })}
             </ScrollView>
           </View>
         </View>
@@ -633,8 +641,8 @@ export function Header({
                       key={item.id}
                       style={[
                         styles.notifCard,
-                        isUnread && styles.notifCardUnread,
-                        { backgroundColor: isUnread ? colors.background : colors.background, borderColor: colors.border },
+                        isUnread && [styles.notifCardUnread, { borderLeftColor: colors.primary }],
+                        { backgroundColor: colors.background, borderColor: colors.border },
                       ]}
                       onPress={() => handleNotificationPress(item)}
                       activeOpacity={0.7}
@@ -666,7 +674,7 @@ export function Header({
                         )}
                       </View>
 
-                      {isUnread && <View style={styles.unreadDot} />}
+                      {isUnread && <View style={[styles.unreadDot, { backgroundColor: colors.primary }]} />}
                     </TouchableOpacity>
                   );
                 })
@@ -982,7 +990,6 @@ const styles = StyleSheet.create({
   // Theme Modal Styles
   themeModalBackdrop: {
     flex: 1,
-    backgroundColor: 'rgba(0, 0, 0, 0.5)',
     justifyContent: 'flex-end',
   },
   themeModalContent: {
@@ -1019,7 +1026,6 @@ const styles = StyleSheet.create({
     width: 44,
     height: 44,
     borderRadius: BorderRadius.md,
-    backgroundColor: '#EFF6FF',
     alignItems: 'center',
     justifyContent: 'center',
     marginRight: Spacing.md,

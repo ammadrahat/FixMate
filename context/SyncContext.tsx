@@ -12,7 +12,8 @@ import { Ionicons } from '@expo/vector-icons';
 import { supabase, isSupabaseConfigured } from '@/lib/supabase';
 import { useAuth } from '@/context/AuthContext';
 import { JobOrder, JobStatus, ProviderService } from '@/types';
-import { Colors, Spacing, BorderRadius } from '@/constants/Theme';
+import { Spacing, BorderRadius } from '@/constants/Theme';
+import { useTheme } from '@/context/ThemeContext';
 
 const MAX_SYNC_RETRIES = 5;
 
@@ -287,31 +288,16 @@ export function SyncProvider({
       return false;
     }
 
-    try {
-      const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 4000);
-      const res = await fetch(`https://clients3.google.com/generate_204?_=${Date.now()}`, {
-        method: 'HEAD',
-        cache: 'no-store',
-        signal: controller.signal,
-      });
-      clearTimeout(timeoutId);
-      return res.ok || res.status === 204 || res.status === 200;
-    } catch {
+    if (isSupabaseConfigured) {
       try {
-        const controller = new AbortController();
-        const timeoutId = setTimeout(() => controller.abort(), 3500);
-        const fallbackRes = await fetch(`https://1.1.1.1?_=${Date.now()}`, {
-          method: 'HEAD',
-          cache: 'no-store',
-          signal: controller.signal,
-        });
-        clearTimeout(timeoutId);
-        return fallbackRes.ok || fallbackRes.status < 500;
+        const { error } = await supabase.from('services').select('id').limit(1);
+        if (!error) return true;
       } catch {
-        return false;
+        // Fall through to navigator check
       }
     }
+
+    return typeof navigator !== 'undefined' && 'onLine' in navigator ? navigator.onLine : true;
   }, []);
 
   const getQueue = useCallback(async (): Promise<SyncQueueItem[]> => {
@@ -422,7 +408,7 @@ export function SyncProvider({
   }, []);
 
   const refreshOrders = useCallback(async () => {
-    if (isOnline && isLiveAuthenticated) {
+    if (isLiveAuthenticated) {
       try {
         const { data, error } = await supabase
           .from('job_orders')
@@ -430,21 +416,58 @@ export function SyncProvider({
           .order('created_at', { ascending: false });
 
         if (!error && Array.isArray(data)) {
-          const mapped = data.map(fromDbOrderRow);
-          await saveOrdersToCache(mapped);
+          setIsOnline(true);
+          const remoteOrders = data.map(fromDbOrderRow);
+          const orderMap = new Map<string, JobOrder>();
+          for (const ord of remoteOrders) {
+            orderMap.set(ord.id, ord);
+          }
+
+          // Preserve unsynced local bookings/updates in the queue so refresh never wipes them
+          const pendingQueue = await getQueue();
+          for (const item of pendingQueue) {
+            if (item.type === 'CREATE_ORDER' && item.payload?.id && !orderMap.has(item.payload.id)) {
+              orderMap.set(item.payload.id, item.payload as JobOrder);
+            } else if (item.type === 'CANCEL_ORDER' && orderMap.has(item.payload?.orderId)) {
+              const existing = orderMap.get(item.payload.orderId)!;
+              orderMap.set(existing.id, { ...existing, status: 'cancelled', cancel_reason: item.payload.reason });
+            } else if (item.type === 'POSTPONE_ORDER' && orderMap.has(item.payload?.orderId)) {
+              const existing = orderMap.get(item.payload.orderId)!;
+              orderMap.set(existing.id, {
+                ...existing,
+                status: 'postponed',
+                scheduled_date: item.payload.newDate,
+                scheduled_label: item.payload.newDate,
+                postpone_reason: item.payload.reason,
+              });
+            } else if (item.type === 'ACCEPT_ORDER' && orderMap.has(item.payload?.orderId)) {
+              const existing = orderMap.get(item.payload.orderId)!;
+              orderMap.set(existing.id, {
+                ...existing,
+                status: 'accepted',
+                provider_id: item.payload.providerId,
+                provider_name: item.payload.providerName,
+              });
+            } else if (item.type === 'COMPLETE_ORDER' && orderMap.has(item.payload?.orderId)) {
+              const existing = orderMap.get(item.payload.orderId)!;
+              orderMap.set(existing.id, { ...existing, status: 'completed' });
+            }
+          }
+
+          await saveOrdersToCache(Array.from(orderMap.values()));
           return;
         }
       } catch {}
     }
     const cached = await loadOrdersFromCache();
     setOrders(cached);
-  }, [isOnline, isLiveAuthenticated, loadOrdersFromCache, saveOrdersToCache]);
+  }, [isLiveAuthenticated, getQueue, loadOrdersFromCache, saveOrdersToCache]);
 
   const refreshServices = useCallback(async () => {
     const deletedIds = await getDeletedServiceIds();
     const localCached = await loadServicesFromCache();
 
-    if (isOnline && isSupabaseConfigured) {
+    if (isSupabaseConfigured) {
       try {
         const { data, error } = await supabase
           .from('provider_services')
@@ -452,6 +475,7 @@ export function SyncProvider({
           .order('created_at', { ascending: false });
 
         if (!error && Array.isArray(data)) {
+          setIsOnline(true);
           const serviceMap = new Map<string, ProviderService>();
           for (const item of data as ProviderService[]) {
             if (!deletedIds.has(item.id)) {
@@ -467,7 +491,12 @@ export function SyncProvider({
               item.provider_id === currentUserId
             ) {
               serviceMap.set(item.id, item);
-              Promise.resolve(supabase.from('provider_services').upsert(item)).catch(() => {});
+              const { error: upsertErr } = await supabase
+                .from('provider_services')
+                .upsert([item], { onConflict: 'id' });
+              if (upsertErr) {
+                console.warn('Failed to backfill local service ad to Supabase:', upsertErr.message);
+              }
             }
           }
           const merged = Array.from(serviceMap.values());
@@ -477,7 +506,7 @@ export function SyncProvider({
       } catch {}
     }
     setServices(localCached);
-  }, [isOnline, currentUserId, getDeletedServiceIds, loadServicesFromCache, saveServicesToCache]);
+  }, [currentUserId, getDeletedServiceIds, loadServicesFromCache, saveServicesToCache]);
 
   const syncNow = useCallback(async (): Promise<{
     success: boolean;
@@ -625,11 +654,11 @@ export function SyncProvider({
           }
           syncedCount++;
         } catch (err: any) {
+          console.warn('Sync item failed, keeping in queue:', item.type, err?.message || err);
           errors.push({ item, error: err?.message || 'Sync failed' });
           item.retryCount += 1;
-          if (item.retryCount < MAX_SYNC_RETRIES) {
-            remainingQueue.push(item);
-          }
+          // Never silently drop real user ads/bookings after a short retry window
+          remainingQueue.push(item);
         }
       }
 
@@ -688,15 +717,20 @@ export function SyncProvider({
       await saveOrdersToCache(updatedOrders);
 
       let isOffline = true;
-      if (isOnline && isLiveAuthenticated) {
+      if (isLiveAuthenticated) {
         try {
-          const { error } = await supabase.from('job_orders').insert([toDbOrderPayload(newOrder)]);
+          const { error } = await supabase
+            .from('job_orders')
+            .upsert([toDbOrderPayload(newOrder)], { onConflict: 'id' });
           if (!error) {
             isOffline = false;
+            setIsOnline(true);
           } else {
+            console.warn('Supabase createOrder error:', error.message);
             await addToQueue('CREATE_ORDER', newOrder);
           }
-        } catch {
+        } catch (err: any) {
+          console.warn('Supabase createOrder exception:', err?.message);
           await addToQueue('CREATE_ORDER', newOrder);
         }
       } else if (!isSupabaseConfigured) {
@@ -731,7 +765,7 @@ export function SyncProvider({
       await saveOrdersToCache(updatedOrders);
 
       let isOffline = true;
-      if (isOnline && isLiveAuthenticated && isUuid(orderId)) {
+      if (isLiveAuthenticated && isUuid(orderId)) {
         try {
           const { error } = await supabase
             .from('job_orders')
@@ -744,7 +778,9 @@ export function SyncProvider({
 
           if (!error) {
             isOffline = false;
+            setIsOnline(true);
           } else {
+            console.warn('Supabase cancelOrder error:', error.message);
             await addToQueue('CANCEL_ORDER', { orderId, reason });
           }
         } catch {
@@ -782,7 +818,7 @@ export function SyncProvider({
       await saveOrdersToCache(updatedOrders);
 
       let isOffline = true;
-      if (isOnline && isLiveAuthenticated && isUuid(orderId)) {
+      if (isLiveAuthenticated && isUuid(orderId)) {
         try {
           const { error } = await supabase
             .from('job_orders')
@@ -797,7 +833,9 @@ export function SyncProvider({
 
           if (!error) {
             isOffline = false;
+            setIsOnline(true);
           } else {
+            console.warn('Supabase postponeOrder error:', error.message);
             await addToQueue('POSTPONE_ORDER', { orderId, newDate, reason });
           }
         } catch {
@@ -837,7 +875,7 @@ export function SyncProvider({
       await saveOrdersToCache(updatedOrders);
 
       let isOffline = true;
-      if (isOnline && isLiveAuthenticated && isUuid(orderId)) {
+      if (isLiveAuthenticated && isUuid(orderId)) {
         try {
           const { data: rpcRes, error } = await supabase.rpc('accept_job_order', {
             p_order_id: orderId,
@@ -846,11 +884,13 @@ export function SyncProvider({
 
           if (!error && rpcRes?.success !== false) {
             isOffline = false;
+            setIsOnline(true);
           } else if (rpcRes?.success === false) {
             // Another provider already claimed it — refresh remote state
             await refreshOrders();
             throw new Error(rpcRes.error || 'Job is no longer available.');
           } else {
+            console.warn('Supabase acceptOrder error:', error?.message);
             await addToQueue('ACCEPT_ORDER', {
               orderId,
               providerId: assignedProviderId,
@@ -905,14 +945,16 @@ export function SyncProvider({
       await saveOrdersToCache(updatedOrders);
 
       let isOffline = true;
-      if (isOnline && isLiveAuthenticated && isUuid(orderId)) {
+      if (isLiveAuthenticated && isUuid(orderId)) {
         try {
           const { error } = await supabase.rpc('decline_job_order', {
             p_order_id: orderId,
           });
           if (!error) {
             isOffline = false;
+            setIsOnline(true);
           } else {
+            console.warn('Supabase declineOrder error:', error.message);
             await addToQueue('DECLINE_ORDER', { orderId, providerId: actingProviderId });
           }
         } catch {
@@ -938,15 +980,17 @@ export function SyncProvider({
       await saveOrdersToCache(updatedOrders);
 
       let isOffline = true;
-      if (isOnline && isLiveAuthenticated && isUuid(orderId)) {
+      if (isLiveAuthenticated && isUuid(orderId)) {
         try {
           const { data: rpcRes, error } = await supabase.rpc('complete_job_order', {
             p_order_id: orderId,
           });
           if (!error && rpcRes?.success !== false) {
             isOffline = false;
+            setIsOnline(true);
             auth?.refreshProfile?.();
           } else {
+            console.warn('Supabase completeOrder error:', error?.message || rpcRes?.error);
             await addToQueue('COMPLETE_ORDER', { orderId });
           }
         } catch {
@@ -986,15 +1030,20 @@ export function SyncProvider({
       await saveServicesToCache(updatedServices);
 
       let isOffline = true;
-      if (isOnline && isLiveAuthenticated) {
+      if (isLiveAuthenticated) {
         try {
-          const { error } = await supabase.from('provider_services').insert([newService]);
+          const { error } = await supabase
+            .from('provider_services')
+            .upsert([newService], { onConflict: 'id' });
           if (!error) {
             isOffline = false;
+            setIsOnline(true);
           } else {
+            console.warn('Supabase createService error:', error.message);
             await addToQueue('CREATE_SERVICE', newService);
           }
-        } catch {
+        } catch (err: any) {
+          console.warn('Supabase createService exception:', err?.message);
           await addToQueue('CREATE_SERVICE', newService);
         }
       } else if (!isSupabaseConfigured) {
@@ -1035,7 +1084,7 @@ export function SyncProvider({
       await saveServicesToCache(updatedServices);
 
       let isOffline = true;
-      if (isOnline && isLiveAuthenticated && targetService) {
+      if (isLiveAuthenticated && targetService) {
         try {
           const { error } = await supabase
             .from('provider_services')
@@ -1043,7 +1092,9 @@ export function SyncProvider({
             .eq('id', serviceId);
           if (!error) {
             isOffline = false;
+            setIsOnline(true);
           } else {
+            console.warn('Supabase toggleService error:', error.message);
             await addToQueue('TOGGLE_SERVICE', {
               serviceId,
               is_active: (targetService as ProviderService).is_active,
@@ -1084,7 +1135,7 @@ export function SyncProvider({
       await saveServicesToCache(updatedServices);
 
       let isOffline = true;
-      if (isOnline && isLiveAuthenticated) {
+      if (isLiveAuthenticated) {
         try {
           const { error } = await supabase
             .from('provider_services')
@@ -1092,7 +1143,9 @@ export function SyncProvider({
             .eq('id', serviceId);
           if (!error) {
             isOffline = false;
+            setIsOnline(true);
           } else {
+            console.warn('Supabase deleteService error:', error.message);
             await addToQueue('DELETE_SERVICE', { serviceId });
           }
         } catch {
@@ -1144,12 +1197,15 @@ export function SyncProvider({
         setIsLoading(false);
       }
 
-      if (online && isLiveAuthenticated) {
-        await refreshOrders();
-        await refreshServices();
+      if (isLiveAuthenticated) {
         if (q.length > 0) {
-          syncNow();
+          await syncNow();
+        } else {
+          await refreshOrders();
+          await refreshServices();
         }
+      } else if (isSupabaseConfigured) {
+        await refreshServices();
       }
     }
 
@@ -1273,6 +1329,7 @@ export function useSyncedServices(filterProviderId?: string, isRootAdmin = false
 
 export function SyncStatusBadge() {
   const { isOnline, pendingCount } = useSync();
+  const { colors, isDark } = useTheme();
 
   if (isOnline && pendingCount === 0) {
     return null;
@@ -1282,18 +1339,28 @@ export function SyncStatusBadge() {
     <View
       style={[
         styles.syncBadge,
-        !isOnline ? styles.offlineBadge : styles.pendingBadge,
+        !isOnline
+          ? {
+              backgroundColor: isDark ? colors.warningLight : '#FFF7ED',
+              borderWidth: 1,
+              borderColor: isDark ? colors.warning : '#FED7AA',
+            }
+          : {
+              backgroundColor: isDark ? colors.surface : '#EFF6FF',
+              borderWidth: 1,
+              borderColor: isDark ? colors.primary : '#BFDBFE',
+            },
       ]}
     >
       <Ionicons
         name={!isOnline ? 'cloud-offline-outline' : 'sync-outline'}
         size={14}
-        color={!isOnline ? Colors.warning : Colors.primary}
+        color={!isOnline ? colors.warning : colors.primary}
       />
       <Text
         style={[
           styles.syncBadgeText,
-          !isOnline ? styles.offlineText : styles.pendingText,
+          { color: !isOnline ? (isDark ? '#FDE68A' : '#C2410C') : colors.primary },
         ]}
       >
         {!isOnline
@@ -1314,25 +1381,9 @@ const styles = StyleSheet.create({
     gap: 4,
     alignSelf: 'flex-start',
   },
-  offlineBadge: {
-    backgroundColor: '#FFF7ED',
-    borderWidth: 1,
-    borderColor: '#FED7AA',
-  },
-  pendingBadge: {
-    backgroundColor: '#EFF6FF',
-    borderWidth: 1,
-    borderColor: '#BFDBFE',
-  },
   syncBadgeText: {
     fontSize: 11,
     fontWeight: '600',
-  },
-  offlineText: {
-    color: '#C2410C',
-  },
-  pendingText: {
-    color: Colors.primary,
   },
 });
 

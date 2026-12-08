@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import {
   StyleSheet,
   Text,
@@ -10,11 +10,14 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
-import { Colors, Spacing, BorderRadius, Shadows } from '@/constants/Theme';
+import { Spacing, BorderRadius, Shadows, ColorsType } from '@/constants/Theme';
 import { Button } from '@/components/Button';
 import { useAuth } from '@/context/AuthContext';
+import { useTheme } from '@/context/ThemeContext';
 
 export default function WelcomeScreen() {
+  const { colors, isDark } = useTheme();
+  const styles = useMemo(() => createStyles(colors, isDark), [colors, isDark]);
   const router = useRouter();
   const { login, isMockMode } = useAuth();
 
@@ -67,7 +70,7 @@ export default function WelcomeScreen() {
               <Ionicons
                 name={item.icon as keyof typeof Ionicons.glyphMap}
                 size={16}
-                color={Colors.primary}
+                color={colors.primary}
               />
               <Text style={styles.tradePillText}>{item.label}</Text>
             </View>
@@ -78,7 +81,7 @@ export default function WelcomeScreen() {
         <View style={styles.featuresCard}>
           <View style={styles.featureItem}>
             <View style={styles.featureIcon}>
-              <Ionicons name="shield-checkmark" size={20} color={Colors.success} />
+              <Ionicons name="shield-checkmark" size={20} color={colors.success} />
             </View>
             <View style={styles.featureTextContainer}>
               <Text style={styles.featureTitle}>Verified Professionals</Text>
@@ -90,7 +93,7 @@ export default function WelcomeScreen() {
 
           <View style={styles.featureItem}>
             <View style={styles.featureIcon}>
-              <Ionicons name="pricetag" size={20} color={Colors.accent} />
+              <Ionicons name="pricetag" size={20} color={colors.accent} />
             </View>
             <View style={styles.featureTextContainer}>
               <Text style={styles.featureTitle}>Upfront Transparent Rates</Text>
@@ -102,7 +105,7 @@ export default function WelcomeScreen() {
 
           <View style={styles.featureItem}>
             <View style={styles.featureIcon}>
-              <Ionicons name="time" size={20} color={Colors.warning} />
+              <Ionicons name="time" size={20} color={colors.warning} />
             </View>
             <View style={styles.featureTextContainer}>
               <Text style={styles.featureTitle}>Fast Response</Text>
@@ -139,7 +142,7 @@ export default function WelcomeScreen() {
                 onPress={() => handleQuickDemo('customer')}
                 activeOpacity={0.7}
               >
-                <Ionicons name="person-outline" size={14} color={Colors.primary} />
+                <Ionicons name="person-outline" size={14} color={colors.primary} />
                 <Text style={styles.demoChipText}>Demo Customer</Text>
               </TouchableOpacity>
               <TouchableOpacity
@@ -147,7 +150,7 @@ export default function WelcomeScreen() {
                 onPress={() => handleQuickDemo('provider')}
                 activeOpacity={0.7}
               >
-                <Ionicons name="briefcase-outline" size={14} color={Colors.accent} />
+                <Ionicons name="briefcase-outline" size={14} color={colors.accent} />
                 <Text style={styles.demoChipText}>Demo Provider</Text>
               </TouchableOpacity>
             </View>
@@ -158,155 +161,156 @@ export default function WelcomeScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  safeArea: {
-    flex: 1,
-    backgroundColor: '#FFFFFF',
-  },
-  container: {
-    paddingHorizontal: Spacing.lg,
-    paddingVertical: Spacing.xl,
-    alignItems: 'center',
-  },
-  heroSection: {
-    alignItems: 'center',
-    marginTop: Spacing.md,
-    marginBottom: Spacing.lg,
-  },
-  logoCircle: {
-    width: 80,
-    height: 80,
-    borderRadius: 40,
-    backgroundColor: Colors.primary,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: Spacing.md,
-    ...Shadows.raised,
-  },
-  appName: {
-    fontSize: 34,
-    fontWeight: '900',
-    color: Colors.primary,
-    letterSpacing: -1,
-  },
-  tagline: {
-    fontSize: 18,
-    fontWeight: '600',
-    color: Colors.text,
-    marginTop: 4,
-    textAlign: 'center',
-  },
-  subtext: {
-    fontSize: 14,
-    color: Colors.textSecondary,
-    textAlign: 'center',
-    marginTop: 8,
-    lineHeight: 20,
-    maxWidth: 320,
-  },
-  tradeGrid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    justifyContent: 'center',
-    gap: 8,
-    marginVertical: Spacing.md,
-  },
-  tradePill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: Colors.background,
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: BorderRadius.full,
-    borderWidth: 1,
-    borderColor: Colors.border,
-  },
-  tradePillText: {
-    fontSize: 12,
-    fontWeight: '600',
-    color: Colors.text,
-    marginLeft: 6,
-  },
-  featuresCard: {
-    width: '100%',
-    backgroundColor: Colors.background,
-    borderRadius: BorderRadius.lg,
-    padding: Spacing.md,
-    marginVertical: Spacing.md,
-    borderWidth: 1,
-    borderColor: Colors.border,
-  },
-  featureItem: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginVertical: 6,
-  },
-  featureIcon: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    backgroundColor: '#FFFFFF',
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginRight: Spacing.md,
-    ...Shadows.card,
-  },
-  featureTextContainer: {
-    flex: 1,
-  },
-  featureTitle: {
-    fontSize: 14,
-    fontWeight: '700',
-    color: Colors.text,
-  },
-  featureSubtitle: {
-    fontSize: 12,
-    color: Colors.textSecondary,
-    marginTop: 1,
-  },
-  actionSection: {
-    width: '100%',
-    marginTop: Spacing.md,
-  },
-  mainButton: {
-    marginBottom: Spacing.md,
-  },
-  outlineButton: {
-    marginBottom: Spacing.lg,
-  },
-  demoBox: {
-    backgroundColor: '#F8FAFC',
-    borderRadius: BorderRadius.md,
-    padding: Spacing.md,
-    alignItems: 'center',
-    borderWidth: 1,
-    borderColor: Colors.border,
-  },
-  demoTitle: {
-    fontSize: 12,
-    fontWeight: '600',
-    color: Colors.textSecondary,
-    marginBottom: Spacing.xs,
-  },
-  demoButtonsRow: {
-    flexDirection: 'row',
-    gap: 10,
-    marginTop: 4,
-  },
-  demoChip: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#FFFFFF',
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: BorderRadius.full,
-    borderWidth: 1,
-    borderColor: Colors.borderDark,
-  },
-  demoChipText: {
-    fontSize: 12,
-    fontWeight: '600',
-    color: Colors.text,
-    marginLeft: 5,
-  },
-});
+const createStyles = (colors: ColorsType, _isDark: boolean) =>
+  StyleSheet.create({
+    safeArea: {
+      flex: 1,
+      backgroundColor: colors.background,
+    },
+    container: {
+      paddingHorizontal: Spacing.lg,
+      paddingVertical: Spacing.xl,
+      alignItems: 'center',
+    },
+    heroSection: {
+      alignItems: 'center',
+      marginTop: Spacing.md,
+      marginBottom: Spacing.lg,
+    },
+    logoCircle: {
+      width: 80,
+      height: 80,
+      borderRadius: 40,
+      backgroundColor: colors.primary,
+      alignItems: 'center',
+      justifyContent: 'center',
+      marginBottom: Spacing.md,
+      ...Shadows.raised,
+    },
+    appName: {
+      fontSize: 34,
+      fontWeight: '900',
+      color: colors.primary,
+      letterSpacing: -1,
+    },
+    tagline: {
+      fontSize: 18,
+      fontWeight: '600',
+      color: colors.text,
+      marginTop: 4,
+      textAlign: 'center',
+    },
+    subtext: {
+      fontSize: 14,
+      color: colors.textSecondary,
+      textAlign: 'center',
+      marginTop: 8,
+      lineHeight: 20,
+      maxWidth: 320,
+    },
+    tradeGrid: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      justifyContent: 'center',
+      gap: 8,
+      marginVertical: Spacing.md,
+    },
+    tradePill: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      backgroundColor: colors.surface,
+      paddingHorizontal: 12,
+      paddingVertical: 6,
+      borderRadius: BorderRadius.full,
+      borderWidth: 1,
+      borderColor: colors.border,
+    },
+    tradePillText: {
+      fontSize: 12,
+      fontWeight: '600',
+      color: colors.text,
+      marginLeft: 6,
+    },
+    featuresCard: {
+      width: '100%',
+      backgroundColor: colors.surface,
+      borderRadius: BorderRadius.lg,
+      padding: Spacing.md,
+      marginVertical: Spacing.md,
+      borderWidth: 1,
+      borderColor: colors.border,
+    },
+    featureItem: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      marginVertical: 6,
+    },
+    featureIcon: {
+      width: 36,
+      height: 36,
+      borderRadius: 18,
+      backgroundColor: colors.background,
+      alignItems: 'center',
+      justifyContent: 'center',
+      marginRight: Spacing.md,
+      ...Shadows.card,
+    },
+    featureTextContainer: {
+      flex: 1,
+    },
+    featureTitle: {
+      fontSize: 14,
+      fontWeight: '700',
+      color: colors.text,
+    },
+    featureSubtitle: {
+      fontSize: 12,
+      color: colors.textSecondary,
+      marginTop: 1,
+    },
+    actionSection: {
+      width: '100%',
+      marginTop: Spacing.md,
+    },
+    mainButton: {
+      marginBottom: Spacing.md,
+    },
+    outlineButton: {
+      marginBottom: Spacing.lg,
+    },
+    demoBox: {
+      backgroundColor: colors.surface,
+      borderRadius: BorderRadius.md,
+      padding: Spacing.md,
+      alignItems: 'center',
+      borderWidth: 1,
+      borderColor: colors.border,
+    },
+    demoTitle: {
+      fontSize: 12,
+      fontWeight: '600',
+      color: colors.textSecondary,
+      marginBottom: Spacing.xs,
+    },
+    demoButtonsRow: {
+      flexDirection: 'row',
+      gap: 10,
+      marginTop: 4,
+    },
+    demoChip: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      backgroundColor: colors.background,
+      paddingHorizontal: 12,
+      paddingVertical: 6,
+      borderRadius: BorderRadius.full,
+      borderWidth: 1,
+      borderColor: colors.borderDark,
+    },
+    demoChipText: {
+      fontSize: 12,
+      fontWeight: '600',
+      color: colors.text,
+      marginLeft: 5,
+    },
+  });

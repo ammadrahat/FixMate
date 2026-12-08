@@ -1,9 +1,23 @@
-import { Tabs } from 'expo-router';
+import { Redirect, Tabs } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
+import { useAuth } from '@/context/AuthContext';
 import { useTheme } from '@/context/ThemeContext';
 
 export default function ProviderTabsLayout() {
+  const { user, role, isLoading } = useAuth();
   const { colors, isDark } = useTheme();
+
+  if (isLoading) {
+    return null;
+  }
+
+  if (!user || !role) {
+    return <Redirect href="/(auth)/welcome" />;
+  }
+
+  if (role === 'customer') {
+    return <Redirect href="/(customer)" />;
+  }
 
   return (
     <Tabs

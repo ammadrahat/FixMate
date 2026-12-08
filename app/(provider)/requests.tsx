@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import {
   StyleSheet,
   Text,
@@ -10,7 +10,8 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
-import { Colors, Spacing, BorderRadius, Shadows } from '@/constants/Theme';
+import { Spacing, BorderRadius, Shadows, ColorsType } from '@/constants/Theme';
+import { useTheme } from '@/context/ThemeContext';
 import { Header } from '@/components/Header';
 import { EmptyState } from '@/components/EmptyState';
 import { StatusBadge } from '@/components/StatusBadge';
@@ -18,6 +19,8 @@ import { useAuth } from '@/context/AuthContext';
 import { useSyncedOrders, SyncStatusBadge } from '@/context/SyncContext';
 
 export default function ProviderRequestsScreen() {
+  const { colors, isDark } = useTheme();
+  const styles = useMemo(() => createStyles(colors, isDark), [colors, isDark]);
   const router = useRouter();
   const { user, profile, providerData, isRoot } = useAuth();
   const currentProviderId = user?.id || profile?.id || 'prov-1';
@@ -126,7 +129,7 @@ export default function ProviderRequestsScreen() {
                       </Text>
                       {item.customer_phone_verified && (
                         <View style={styles.verifiedPhoneTag}>
-                          <Ionicons name="shield-checkmark" size={10} color="#15803D" />
+                          <Ionicons name="shield-checkmark" size={10} color={isDark ? '#6EE7B7' : '#15803D'} />
                           <Text style={styles.verifiedPhoneTagText}>Verified</Text>
                         </View>
                       )}
@@ -146,19 +149,19 @@ export default function ProviderRequestsScreen() {
                 </View>
 
                 <View style={styles.metaRow}>
-                  <Ionicons name="location-outline" size={15} color={Colors.textSecondary} />
+                  <Ionicons name="location-outline" size={15} color={colors.textSecondary} />
                   <Text style={styles.metaText}>
                     {item.address}{item.city ? `, ${item.city}` : ''}
                   </Text>
                 </View>
 
                 <View style={styles.metaRow}>
-                  <Ionicons name="time-outline" size={15} color={Colors.textSecondary} />
+                  <Ionicons name="time-outline" size={15} color={colors.textSecondary} />
                   <Text style={styles.metaText}>{item.scheduled_date}</Text>
                 </View>
 
                 <View style={styles.metaRow}>
-                  <Ionicons name="pricetag-outline" size={15} color={Colors.textSecondary} />
+                  <Ionicons name="pricetag-outline" size={15} color={colors.textSecondary} />
                   <Text style={styles.metaText}>Category: {item.category}</Text>
                 </View>
 
@@ -196,154 +199,156 @@ export default function ProviderRequestsScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  safeArea: {
-    flex: 1,
-    backgroundColor: '#FFFFFF',
-  },
-  container: {
-    flex: 1,
-    backgroundColor: Colors.background,
-  },
-  listContainer: {
-    padding: Spacing.md,
-    paddingBottom: Spacing.xl,
-  },
-  card: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: BorderRadius.lg,
-    padding: Spacing.md,
-    marginBottom: Spacing.md,
-    borderWidth: 1,
-    borderColor: Colors.border,
-  },
-  cardHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'flex-start',
-    marginBottom: Spacing.xs,
-  },
-  customerBox: {
-    flex: 1,
-  },
-  customerName: {
-    fontSize: 16,
-    fontWeight: '700',
-    color: Colors.text,
-  },
-  customerPhone: {
-    fontSize: 12,
-    color: Colors.textSecondary,
-    marginTop: 2,
-  },
-  amountPill: {
-    backgroundColor: '#DCFCE7',
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: BorderRadius.full,
-  },
-  amountText: {
-    fontSize: 13,
-    fontWeight: '800',
-    color: '#15803D',
-  },
-  titleRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginTop: 6,
-    marginBottom: 4,
-  },
-  serviceTitle: {
-    fontSize: 15,
-    fontWeight: '700',
-    color: Colors.primary,
-    flex: 1,
-    marginRight: 8,
-  },
-  metaRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    marginTop: 3,
-  },
-  metaText: {
-    fontSize: 13,
-    color: Colors.textSecondary,
-  },
-  notesBox: {
-    backgroundColor: Colors.background,
-    borderRadius: BorderRadius.sm,
-    padding: Spacing.sm,
-    marginVertical: Spacing.sm,
-    borderLeftWidth: 3,
-    borderLeftColor: Colors.accent,
-  },
-  notesLabel: {
-    fontSize: 11,
-    fontWeight: '700',
-    color: Colors.textSecondary,
-    textTransform: 'uppercase',
-  },
-  notesText: {
-    fontSize: 12,
-    color: Colors.text,
-    marginTop: 2,
-    lineHeight: 16,
-  },
-  actionsRow: {
-    flexDirection: 'row',
-    gap: 10,
-    marginTop: Spacing.sm,
-  },
-  declineBtn: {
-    flex: 1,
-    paddingVertical: 10,
-    borderRadius: BorderRadius.md,
-    borderWidth: 1,
-    borderColor: Colors.borderDark,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  declineBtnText: {
-    fontSize: 13,
-    fontWeight: '600',
-    color: Colors.textSecondary,
-  },
-  acceptBtn: {
-    flex: 2,
-    backgroundColor: Colors.primary,
-    paddingVertical: 10,
-    borderRadius: BorderRadius.md,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
-  },
-  acceptBtnText: {
-    fontSize: 13,
-    fontWeight: '700',
-    color: '#FFFFFF',
-  },
-  phoneVerifiedRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    marginTop: 2,
-  },
-  verifiedPhoneTag: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 3,
-    backgroundColor: '#DCFCE7',
-    paddingHorizontal: 6,
-    paddingVertical: 1,
-    borderRadius: BorderRadius.xs,
-  },
-  verifiedPhoneTagText: {
-    fontSize: 10,
-    fontWeight: '700',
-    color: '#15803D',
-  },
-});
+const createStyles = (colors: ColorsType, isDark: boolean) =>
+  StyleSheet.create({
+    safeArea: {
+      flex: 1,
+      backgroundColor: colors.surface,
+    },
+    container: {
+      flex: 1,
+      backgroundColor: colors.background,
+    },
+    listContainer: {
+      padding: Spacing.md,
+      paddingBottom: Spacing.xl,
+    },
+    card: {
+      backgroundColor: colors.surface,
+      borderRadius: BorderRadius.lg,
+      padding: Spacing.md,
+      marginBottom: Spacing.md,
+      borderWidth: 1,
+      borderColor: colors.border,
+    },
+    cardHeader: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      alignItems: 'flex-start',
+      marginBottom: Spacing.xs,
+    },
+    customerBox: {
+      flex: 1,
+    },
+    customerName: {
+      fontSize: 16,
+      fontWeight: '700',
+      color: colors.text,
+    },
+    customerPhone: {
+      fontSize: 12,
+      color: colors.textSecondary,
+      marginTop: 2,
+    },
+    amountPill: {
+      backgroundColor: colors.successLight,
+      paddingHorizontal: 10,
+      paddingVertical: 4,
+      borderRadius: BorderRadius.full,
+    },
+    amountText: {
+      fontSize: 13,
+      fontWeight: '800',
+      color: isDark ? '#6EE7B7' : '#15803D',
+    },
+    titleRow: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      alignItems: 'center',
+      marginTop: 6,
+      marginBottom: 4,
+    },
+    serviceTitle: {
+      fontSize: 15,
+      fontWeight: '700',
+      color: colors.primary,
+      flex: 1,
+      marginRight: 8,
+    },
+    metaRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 6,
+      marginTop: 3,
+    },
+    metaText: {
+      fontSize: 13,
+      color: colors.textSecondary,
+      flexShrink: 1,
+    },
+    notesBox: {
+      backgroundColor: colors.background,
+      borderRadius: BorderRadius.sm,
+      padding: Spacing.sm,
+      marginVertical: Spacing.sm,
+      borderLeftWidth: 3,
+      borderLeftColor: colors.accent,
+    },
+    notesLabel: {
+      fontSize: 11,
+      fontWeight: '700',
+      color: colors.textSecondary,
+      textTransform: 'uppercase',
+    },
+    notesText: {
+      fontSize: 12,
+      color: colors.text,
+      marginTop: 2,
+      lineHeight: 16,
+    },
+    actionsRow: {
+      flexDirection: 'row',
+      gap: 10,
+      marginTop: Spacing.sm,
+    },
+    declineBtn: {
+      flex: 1,
+      paddingVertical: 10,
+      borderRadius: BorderRadius.md,
+      borderWidth: 1,
+      borderColor: colors.borderDark,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    declineBtnText: {
+      fontSize: 13,
+      fontWeight: '600',
+      color: colors.textSecondary,
+    },
+    acceptBtn: {
+      flex: 2,
+      backgroundColor: colors.primary,
+      paddingVertical: 10,
+      borderRadius: BorderRadius.md,
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: 6,
+    },
+    acceptBtnText: {
+      fontSize: 13,
+      fontWeight: '700',
+      color: '#FFFFFF',
+    },
+    phoneVerifiedRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 6,
+      marginTop: 2,
+    },
+    verifiedPhoneTag: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 3,
+      backgroundColor: colors.successLight,
+      paddingHorizontal: 6,
+      paddingVertical: 1,
+      borderRadius: BorderRadius.xs,
+    },
+    verifiedPhoneTagText: {
+      fontSize: 10,
+      fontWeight: '700',
+      color: isDark ? '#6EE7B7' : '#15803D',
+    },
+  });
 

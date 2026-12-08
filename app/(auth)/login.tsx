@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import {
   StyleSheet,
   Text,
@@ -13,10 +13,11 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
-import { Colors, Spacing, BorderRadius, Shadows } from '@/constants/Theme';
+import { Spacing, BorderRadius, Shadows, ColorsType } from '@/constants/Theme';
 import { Input } from '@/components/Input';
 import { Button } from '@/components/Button';
 import { useAuth } from '@/context/AuthContext';
+import { useTheme } from '@/context/ThemeContext';
 
 // ─── Reset flow steps ────────────────────────────────────────────────────────
 // 'method'   → choose: Email OTP  |  Security Question (fallback)
@@ -27,6 +28,8 @@ import { useAuth } from '@/context/AuthContext';
 type ResetStep = 'method' | 'otp_sent' | 'sq_ask' | 'sq_otp' | 'success';
 
 export default function LoginScreen() {
+  const { colors, isDark } = useTheme();
+  const styles = useMemo(() => createStyles(colors, isDark), [colors, isDark]);
   const router = useRouter();
   const { reset_mode } = useLocalSearchParams<{ reset_mode?: string }>();
   const {
@@ -266,7 +269,7 @@ export default function LoginScreen() {
     if (resetStep === 'success') {
       return (
         <View style={styles.successBox}>
-          <Ionicons name="checkmark-done-circle" size={56} color={Colors.success} />
+          <Ionicons name="checkmark-done-circle" size={56} color={colors.success} />
           <Text style={styles.successText}>{resetSuccess}</Text>
           <Button
             title="Back to Sign In"
@@ -288,7 +291,7 @@ export default function LoginScreen() {
       return (
         <View style={{ width: '100%' }}>
           <View style={styles.questionBox}>
-            <Ionicons name="help-circle" size={18} color="#7C3AED" />
+            <Ionicons name="help-circle" size={18} color={isDark ? '#C4B5FD' : '#7C3AED'} />
             <Text style={styles.questionText}>{securityQuestion}</Text>
           </View>
 
@@ -326,7 +329,7 @@ export default function LoginScreen() {
             style={{ marginTop: 8, width: '100%' }}
           />
           <TouchableOpacity style={styles.linkRow} onPress={() => setResetStep('method')}>
-            <Ionicons name="arrow-back-outline" size={14} color={Colors.textSecondary} />
+            <Ionicons name="arrow-back-outline" size={14} color={colors.textSecondary} />
             <Text style={styles.linkTextMuted}>Go back</Text>
           </TouchableOpacity>
         </View>
@@ -338,7 +341,7 @@ export default function LoginScreen() {
       return (
         <View style={{ width: '100%' }}>
           <View style={styles.infoBanner}>
-            <Ionicons name="mail-outline" size={16} color={Colors.primary} />
+            <Ionicons name="mail-outline" size={16} color={colors.primary} />
             <Text style={styles.infoBannerText}>
               {resetSuccess ||
                 `Verification dispatched to ${resetEmail}. Enter the 6-digit code or paste the link from the email.`}
@@ -351,7 +354,7 @@ export default function LoginScreen() {
               onPress={() => setOtpCode(mockOtpHint)}
               activeOpacity={0.8}
             >
-              <Ionicons name="flash" size={13} color="#92400E" />
+              <Ionicons name="flash" size={13} color={isDark ? '#FCD34D' : '#92400E'} />
               <Text style={styles.demoOtpText}>
                 Demo code: <Text style={{ fontWeight: '800' }}>{mockOtpHint}</Text>
                 {'  '}(tap to fill)
@@ -368,7 +371,7 @@ export default function LoginScreen() {
             autoCapitalize="none"
             autoCorrect={false}
           />
-          <Text style={{ fontSize: 11, color: Colors.textSecondary, marginTop: -8, marginBottom: 12 }}>
+          <Text style={{ fontSize: 11, color: colors.textSecondary, marginTop: -8, marginBottom: 12 }}>
             💡 Tip: If your email has a verification link, you can paste the entire link here!
           </Text>
 
@@ -404,14 +407,14 @@ export default function LoginScreen() {
               onPress={handleSendOtp}
               disabled={resetLoading}
             >
-              <Ionicons name="refresh-outline" size={14} color={Colors.primary} />
+              <Ionicons name="refresh-outline" size={14} color={colors.primary} />
               <Text style={styles.linkText}>Resend Code</Text>
             </TouchableOpacity>
             <TouchableOpacity
               style={styles.linkRow}
               onPress={() => setResetStep('method')}
             >
-              <Ionicons name="arrow-back-outline" size={14} color={Colors.textSecondary} />
+              <Ionicons name="arrow-back-outline" size={14} color={colors.textSecondary} />
               <Text style={styles.linkTextMuted}>Go back</Text>
             </TouchableOpacity>
           </View>
@@ -440,8 +443,8 @@ export default function LoginScreen() {
         {/* Primary: Email OTP / Link */}
         <View style={styles.methodCard}>
           <View style={styles.methodCardHeader}>
-            <View style={[styles.methodIcon, { backgroundColor: '#EEF2FF' }]}>
-              <Ionicons name="mail" size={20} color={Colors.primary} />
+            <View style={[styles.methodIcon, { backgroundColor: colors.accentLight }]}>
+              <Ionicons name="mail" size={20} color={colors.primary} />
             </View>
             <View style={{ flex: 1 }}>
               <Text style={styles.methodTitle}>Send Code / Link to Email</Text>
@@ -470,11 +473,11 @@ export default function LoginScreen() {
         {/* Fallback: Security Question (e.g. First Pet) */}
         <View style={[styles.methodCard, styles.methodCardAlt]}>
           <View style={styles.methodCardHeader}>
-            <View style={[styles.methodIcon, { backgroundColor: '#F5F3FF' }]}>
-              <Ionicons name="help-circle" size={20} color="#7C3AED" />
+            <View style={[styles.methodIcon, { backgroundColor: isDark ? '#3B0764' : '#F5F3FF' }]}>
+              <Ionicons name="help-circle" size={20} color={isDark ? '#C4B5FD' : '#7C3AED'} />
             </View>
             <View style={{ flex: 1 }}>
-              <Text style={[styles.methodTitle, { color: '#5B21B6' }]}>Security Question (Instant)</Text>
+              <Text style={[styles.methodTitle, { color: isDark ? '#E9D5FF' : '#5B21B6' }]}>Security Question (Instant)</Text>
               <Text style={styles.methodDesc}>
                 Answer your security question (e.g. "What was the name of your first pet?") to reset your password immediately without waiting for an email.
               </Text>
@@ -486,7 +489,7 @@ export default function LoginScreen() {
             size="sm"
             loading={resetLoading}
             onPress={handleLoadSecurityQuestion}
-            style={{ marginTop: 10, borderColor: '#7C3AED' }}
+            style={{ marginTop: 10, borderColor: isDark ? '#A78BFA' : '#7C3AED' }}
           />
         </View>
 
@@ -504,7 +507,7 @@ export default function LoginScreen() {
         <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
 
           <TouchableOpacity style={styles.backButton} onPress={() => router.back()} activeOpacity={0.7}>
-            <Ionicons name="arrow-back" size={24} color={Colors.text} />
+            <Ionicons name="arrow-back" size={24} color={colors.text} />
           </TouchableOpacity>
 
           <View style={styles.header}>
@@ -514,7 +517,7 @@ export default function LoginScreen() {
 
           {Boolean(errorMessage) && (
             <View style={styles.errorBanner}>
-              <Ionicons name="alert-circle" size={18} color={Colors.danger} />
+              <Ionicons name="alert-circle" size={18} color={colors.danger} />
               <Text style={styles.errorBannerText}>{errorMessage}</Text>
             </View>
           )}
@@ -569,7 +572,7 @@ export default function LoginScreen() {
               activeOpacity={0.8}
             >
               {googleLoading ? (
-                <ActivityIndicator size="small" color={Colors.text} />
+                <ActivityIndicator size="small" color={colors.text} />
               ) : (
                 <>
                   <Ionicons name="logo-google" size={18} color="#EA4335" />
@@ -626,7 +629,7 @@ export default function LoginScreen() {
                 <Ionicons
                   name={resetStep === 'success' ? 'checkmark-circle' : 'key-outline'}
                   size={26}
-                  color={resetStep === 'success' ? Colors.success : Colors.primary}
+                  color={resetStep === 'success' ? colors.success : colors.primary}
                 />
               </View>
               <Text style={styles.modalTitle}>
@@ -655,7 +658,7 @@ export default function LoginScreen() {
               {/* Error Banner */}
               {Boolean(resetError) && (
                 <View style={styles.errorBannerSmall}>
-                  <Ionicons name="alert-circle" size={15} color={Colors.danger} />
+                  <Ionicons name="alert-circle" size={15} color={colors.danger} />
                   <Text style={styles.errorBannerSmallText}>{resetError}</Text>
                 </View>
               )}
@@ -669,192 +672,195 @@ export default function LoginScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  safeArea: { flex: 1, backgroundColor: '#FFFFFF' },
-  container: { paddingHorizontal: Spacing.lg, paddingBottom: Spacing.xl, flexGrow: 1 },
+const createStyles = (colors: ColorsType, isDark: boolean) =>
+  StyleSheet.create({
+    safeArea: { flex: 1, backgroundColor: colors.background },
+    container: { paddingHorizontal: Spacing.lg, paddingBottom: Spacing.xl, flexGrow: 1 },
 
-  backButton: {
-    marginTop: Spacing.sm,
-    width: 40, height: 40,
-    borderRadius: 20,
-    alignItems: 'center', justifyContent: 'center',
-  },
-  header: { marginVertical: Spacing.lg },
-  title: { fontSize: 28, fontWeight: '800', color: Colors.text },
-  subtitle: { fontSize: 15, color: Colors.textSecondary, marginTop: 6 },
+    backButton: {
+      marginTop: Spacing.sm,
+      width: 40, height: 40,
+      borderRadius: 20,
+      alignItems: 'center', justifyContent: 'center',
+    },
+    header: { marginVertical: Spacing.lg },
+    title: { fontSize: 28, fontWeight: '800', color: colors.text },
+    subtitle: { fontSize: 15, color: colors.textSecondary, marginTop: 6 },
 
-  errorBanner: {
-    flexDirection: 'row', alignItems: 'center',
-    backgroundColor: Colors.dangerLight,
-    padding: Spacing.md, borderRadius: BorderRadius.md,
-    marginBottom: Spacing.md,
-    borderWidth: 1, borderColor: '#FECACA',
-  },
-  errorBannerText: { color: Colors.danger, fontSize: 13, marginLeft: 8, flex: 1, fontWeight: '500' },
+    errorBanner: {
+      flexDirection: 'row', alignItems: 'center',
+      backgroundColor: colors.dangerLight,
+      padding: Spacing.md, borderRadius: BorderRadius.md,
+      marginBottom: Spacing.md,
+      borderWidth: 1, borderColor: colors.danger,
+    },
+    errorBannerText: { color: isDark ? '#FCA5A5' : colors.danger, fontSize: 13, marginLeft: 8, flex: 1, fontWeight: '500' },
 
-  form: { marginTop: Spacing.xs },
-  forgotRow: { alignItems: 'flex-end', marginTop: 4, marginBottom: Spacing.sm },
-  forgotText: { fontSize: 13, color: Colors.primary, fontWeight: '600' },
-  submitButton: { marginTop: Spacing.md },
+    form: { marginTop: Spacing.xs },
+    forgotRow: { alignItems: 'flex-end', marginTop: 4, marginBottom: Spacing.sm },
+    forgotText: { fontSize: 13, color: colors.primary, fontWeight: '600' },
+    submitButton: { marginTop: Spacing.md },
 
-  orDivider: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginVertical: 14,
-    gap: 8,
-  },
-  orLine: {
-    flex: 1,
-    height: 1,
-    backgroundColor: '#E2E8F0',
-  },
-  orText: {
-    fontSize: 12,
-    color: Colors.textSecondary,
-    fontWeight: '600',
-  },
-  googleButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: '#FFFFFF',
-    borderWidth: 1.5,
-    borderColor: '#E2E8F0',
-    borderRadius: BorderRadius.md,
-    paddingVertical: 12,
-    paddingHorizontal: Spacing.md,
-    gap: 10,
-    ...Shadows.card,
-  },
-  googleButtonText: {
-    fontSize: 14,
-    fontWeight: '700',
-    color: Colors.text,
-  },
+    orDivider: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      marginVertical: 14,
+      gap: 8,
+    },
+    orLine: {
+      flex: 1,
+      height: 1,
+      backgroundColor: colors.border,
+    },
+    orText: {
+      fontSize: 12,
+      color: colors.textSecondary,
+      fontWeight: '600',
+    },
+    googleButton: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+      backgroundColor: colors.surface,
+      borderWidth: 1.5,
+      borderColor: colors.border,
+      borderRadius: BorderRadius.md,
+      paddingVertical: 12,
+      paddingHorizontal: Spacing.md,
+      gap: 10,
+      ...Shadows.card,
+    },
+    googleButtonText: {
+      fontSize: 14,
+      fontWeight: '700',
+      color: colors.text,
+    },
 
-  demoHelper: {
-    marginTop: Spacing.xl, padding: Spacing.md,
-    backgroundColor: Colors.background,
-    borderRadius: BorderRadius.md,
-    borderWidth: 1, borderColor: Colors.border,
-    alignItems: 'center',
-  },
-  demoLabel: { fontSize: 12, fontWeight: '600', color: Colors.textSecondary, marginBottom: 8 },
-  demoBtnRow: { flexDirection: 'row', gap: 8 },
-  demoPill: {
-    backgroundColor: '#FFFFFF',
-    borderWidth: 1, borderColor: Colors.borderDark,
-    borderRadius: BorderRadius.full,
-    paddingVertical: 6, paddingHorizontal: 12,
-  },
-  demoPillText: { fontSize: 12, fontWeight: '600', color: Colors.primary },
-  rootPill: { backgroundColor: '#FAF5FF', borderColor: '#C084FC' },
-  rootPillText: { color: '#7E22CE', fontWeight: '700' },
+    demoHelper: {
+      marginTop: Spacing.xl, padding: Spacing.md,
+      backgroundColor: colors.surface,
+      borderRadius: BorderRadius.md,
+      borderWidth: 1, borderColor: colors.border,
+      alignItems: 'center',
+    },
+    demoLabel: { fontSize: 12, fontWeight: '600', color: colors.textSecondary, marginBottom: 8 },
+    demoBtnRow: { flexDirection: 'row', gap: 8, flexWrap: 'wrap', justifyContent: 'center' },
+    demoPill: {
+      backgroundColor: colors.background,
+      borderWidth: 1, borderColor: colors.borderDark,
+      borderRadius: BorderRadius.full,
+      paddingVertical: 6, paddingHorizontal: 12,
+    },
+    demoPillText: { fontSize: 12, fontWeight: '600', color: colors.primary },
+    rootPill: { backgroundColor: isDark ? '#3B0764' : '#FAF5FF', borderColor: isDark ? '#7E22CE' : '#C084FC' },
+    rootPillText: { color: isDark ? '#E9D5FF' : '#7E22CE', fontWeight: '700' },
 
-  footer: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', marginTop: 'auto', paddingTop: Spacing.xl },
-  footerText: { fontSize: 14, color: Colors.textSecondary },
-  signupLink: { fontSize: 14, fontWeight: '700', color: Colors.primary },
+    footer: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', marginTop: 'auto', paddingTop: Spacing.xl },
+    footerText: { fontSize: 14, color: colors.textSecondary },
+    signupLink: { fontSize: 14, fontWeight: '700', color: colors.primary },
 
-  // ── Modal ─────────────────────────────────────────────────────────────────
-  modalOverlay: {
-    flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.55)',
-    justifyContent: 'center', alignItems: 'center',
-    padding: Spacing.lg,
-  },
-  modalCard: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: BorderRadius.lg,
-    padding: Spacing.xl,
-    width: '100%', maxWidth: 430,
-    maxHeight: '90%',
-    alignItems: 'center',
-  },
-  modalIconBox: {
-    width: 52, height: 52, borderRadius: 26,
-    backgroundColor: '#EEF2FF',
-    alignItems: 'center', justifyContent: 'center',
-    marginBottom: Spacing.sm,
-  },
-  modalTitle: { fontSize: 20, fontWeight: '800', color: Colors.text, textAlign: 'center' },
-  modalSubtitle: {
-    fontSize: 13, color: Colors.textSecondary,
-    textAlign: 'center', marginTop: 4, marginBottom: Spacing.md,
-    lineHeight: 18,
-  },
+    // ── Modal ─────────────────────────────────────────────────────────────────
+    modalOverlay: {
+      flex: 1,
+      backgroundColor: colors.modalBackdrop,
+      justifyContent: 'center', alignItems: 'center',
+      padding: Spacing.lg,
+    },
+    modalCard: {
+      backgroundColor: colors.surface,
+      borderRadius: BorderRadius.lg,
+      padding: Spacing.xl,
+      width: '100%', maxWidth: 430,
+      maxHeight: '90%',
+      alignItems: 'center',
+      borderWidth: 1,
+      borderColor: colors.border,
+    },
+    modalIconBox: {
+      width: 52, height: 52, borderRadius: 26,
+      backgroundColor: colors.accentLight,
+      alignItems: 'center', justifyContent: 'center',
+      marginBottom: Spacing.sm,
+    },
+    modalTitle: { fontSize: 20, fontWeight: '800', color: colors.text, textAlign: 'center' },
+    modalSubtitle: {
+      fontSize: 13, color: colors.textSecondary,
+      textAlign: 'center', marginTop: 4, marginBottom: Spacing.md,
+      lineHeight: 18,
+    },
 
-  errorBannerSmall: {
-    flexDirection: 'row', alignItems: 'center',
-    backgroundColor: Colors.dangerLight,
-    padding: Spacing.sm, borderRadius: BorderRadius.sm,
-    marginBottom: Spacing.sm, width: '100%', gap: 6,
-  },
-  errorBannerSmallText: { color: Colors.danger, fontSize: 12, fontWeight: '500', flex: 1 },
+    errorBannerSmall: {
+      flexDirection: 'row', alignItems: 'center',
+      backgroundColor: colors.dangerLight,
+      padding: Spacing.sm, borderRadius: BorderRadius.sm,
+      marginBottom: Spacing.sm, width: '100%', gap: 6,
+    },
+    errorBannerSmallText: { color: isDark ? '#FCA5A5' : colors.danger, fontSize: 12, fontWeight: '500', flex: 1 },
 
-  // Method cards
-  methodCard: {
-    width: '100%',
-    backgroundColor: '#F8FAFF',
-    borderRadius: BorderRadius.md,
-    borderWidth: 1, borderColor: '#BFDBFE',
-    padding: Spacing.md,
-    marginBottom: Spacing.sm,
-  },
-  methodCardAlt: {
-    backgroundColor: '#FAF5FF',
-    borderColor: '#DDD6FE',
-  },
-  methodCardHeader: { flexDirection: 'row', gap: 12, alignItems: 'flex-start' },
-  methodIcon: {
-    width: 40, height: 40, borderRadius: 20,
-    alignItems: 'center', justifyContent: 'center',
-  },
-  methodTitle: { fontSize: 14, fontWeight: '700', color: Colors.text, marginBottom: 2 },
-  methodDesc: { fontSize: 12, color: Colors.textSecondary, lineHeight: 17 },
+    // Method cards
+    methodCard: {
+      width: '100%',
+      backgroundColor: colors.background,
+      borderRadius: BorderRadius.md,
+      borderWidth: 1, borderColor: colors.border,
+      padding: Spacing.md,
+      marginBottom: Spacing.sm,
+    },
+    methodCardAlt: {
+      backgroundColor: isDark ? '#2E1065' : '#FAF5FF',
+      borderColor: isDark ? '#6D28D9' : '#DDD6FE',
+    },
+    methodCardHeader: { flexDirection: 'row', gap: 12, alignItems: 'flex-start' },
+    methodIcon: {
+      width: 40, height: 40, borderRadius: 20,
+      alignItems: 'center', justifyContent: 'center',
+    },
+    methodTitle: { fontSize: 14, fontWeight: '700', color: colors.text, marginBottom: 2 },
+    methodDesc: { fontSize: 12, color: colors.textSecondary, lineHeight: 17 },
 
-  dividerRow: { flexDirection: 'row', alignItems: 'center', marginVertical: Spacing.sm, gap: 8 },
-  dividerLine: { flex: 1, height: 1, backgroundColor: Colors.border },
-  dividerText: { fontSize: 11, color: Colors.textSecondary, textAlign: 'center' },
+    dividerRow: { flexDirection: 'row', alignItems: 'center', marginVertical: Spacing.sm, gap: 8 },
+    dividerLine: { flex: 1, height: 1, backgroundColor: colors.border },
+    dividerText: { fontSize: 11, color: colors.textSecondary, textAlign: 'center' },
 
-  // Info banner (after OTP sent)
-  infoBanner: {
-    flexDirection: 'row', alignItems: 'flex-start',
-    backgroundColor: '#EFF6FF',
-    borderRadius: BorderRadius.md, borderWidth: 1, borderColor: '#BFDBFE',
-    padding: Spacing.sm, gap: 8, marginBottom: Spacing.md, width: '100%',
-  },
-  infoBannerText: { fontSize: 12, color: Colors.primary, flex: 1, lineHeight: 17 },
+    // Info banner (after OTP sent)
+    infoBanner: {
+      flexDirection: 'row', alignItems: 'flex-start',
+      backgroundColor: colors.accentLight,
+      borderRadius: BorderRadius.md, borderWidth: 1, borderColor: colors.primary,
+      padding: Spacing.sm, gap: 8, marginBottom: Spacing.md, width: '100%',
+    },
+    infoBannerText: { fontSize: 12, color: isDark ? '#E0F2FE' : colors.primary, flex: 1, lineHeight: 17 },
 
-  // Demo OTP hint
-  demoOtpBanner: {
-    flexDirection: 'row', alignItems: 'center',
-    backgroundColor: '#FEF3C7',
-    borderWidth: 1, borderColor: '#FDE68A',
-    borderRadius: BorderRadius.md,
-    paddingHorizontal: Spacing.sm, paddingVertical: 8,
-    gap: 6, marginBottom: Spacing.sm, width: '100%',
-  },
-  demoOtpText: { fontSize: 12, color: '#92400E' },
+    // Demo OTP hint
+    demoOtpBanner: {
+      flexDirection: 'row', alignItems: 'center',
+      backgroundColor: colors.warningLight,
+      borderWidth: 1, borderColor: colors.warning,
+      borderRadius: BorderRadius.md,
+      paddingHorizontal: Spacing.sm, paddingVertical: 8,
+      gap: 6, marginBottom: Spacing.sm, width: '100%',
+    },
+    demoOtpText: { fontSize: 12, color: isDark ? '#FCD34D' : '#92400E' },
 
-  // Security question
-  questionBox: {
-    flexDirection: 'row', alignItems: 'flex-start',
-    backgroundColor: '#FAF5FF',
-    borderRadius: BorderRadius.md, borderWidth: 1, borderColor: '#DDD6FE',
-    padding: Spacing.sm, gap: 8, marginBottom: Spacing.md, width: '100%',
-  },
-  questionText: { fontSize: 13, fontWeight: '600', color: '#5B21B6', flex: 1, lineHeight: 18 },
+    // Security question
+    questionBox: {
+      flexDirection: 'row', alignItems: 'flex-start',
+      backgroundColor: isDark ? '#2E1065' : '#FAF5FF',
+      borderRadius: BorderRadius.md, borderWidth: 1, borderColor: isDark ? '#6D28D9' : '#DDD6FE',
+      padding: Spacing.sm, gap: 8, marginBottom: Spacing.md, width: '100%',
+    },
+    questionText: { fontSize: 13, fontWeight: '600', color: isDark ? '#E9D5FF' : '#5B21B6', flex: 1, lineHeight: 18 },
 
-  // Success box
-  successBox: { alignItems: 'center', paddingVertical: Spacing.md, width: '100%' },
-  successText: {
-    fontSize: 14, color: Colors.text, textAlign: 'center',
-    marginTop: 12, lineHeight: 20, fontWeight: '500',
-  },
+    // Success box
+    successBox: { alignItems: 'center', paddingVertical: Spacing.md, width: '100%' },
+    successText: {
+      fontSize: 14, color: colors.text, textAlign: 'center',
+      marginTop: 12, lineHeight: 20, fontWeight: '500',
+    },
 
-  // Link rows
-  subActionsRow: { flexDirection: 'row', justifyContent: 'space-between', marginTop: Spacing.md },
-  linkRow: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingVertical: 4 },
-  linkText: { fontSize: 12, fontWeight: '700', color: Colors.primary },
-  linkTextMuted: { fontSize: 12, fontWeight: '500', color: Colors.textSecondary },
-});
+    // Link rows
+    subActionsRow: { flexDirection: 'row', justifyContent: 'space-between', marginTop: Spacing.md },
+    linkRow: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingVertical: 4 },
+    linkText: { fontSize: 12, fontWeight: '700', color: colors.primary },
+    linkTextMuted: { fontSize: 12, fontWeight: '500', color: colors.textSecondary },
+  });

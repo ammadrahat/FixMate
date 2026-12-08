@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import {
   StyleSheet,
   Text,
@@ -15,7 +15,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLocalSearchParams } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
-import { Colors, Spacing, BorderRadius, Shadows } from '@/constants/Theme';
+import { Spacing, BorderRadius, Shadows, ColorsType } from '@/constants/Theme';
 import { Header } from '@/components/Header';
 import { EmptyState } from '@/components/EmptyState';
 import { SERVICE_CATEGORIES } from '@/constants/Categories';
@@ -29,6 +29,7 @@ import { getBookingDateOptions } from '@/constants/BookingDates';
 import { DropdownSelect } from '@/components/DropdownSelect';
 import { PhoneVerificationModal } from '@/components/PhoneVerificationModal';
 import { useAuth } from '@/context/AuthContext';
+import { useTheme } from '@/context/ThemeContext';
 import { useSyncedOrders, useSyncedServices } from '@/context/SyncContext';
 import { JobOrder } from '@/types';
 
@@ -198,6 +199,8 @@ const ALL_SERVICES: ServiceDetail[] = [
 ];
 
 export default function CustomerServicesScreen() {
+  const { colors, isDark } = useTheme();
+  const styles = useMemo(() => createStyles(colors, isDark), [colors, isDark]);
   const params = useLocalSearchParams<{ category?: string }>();
   const { user, profile, isPhoneVerified, setPhoneVerified, isRoot } = useAuth();
   const { createOrder } = useSyncedOrders();
@@ -377,19 +380,19 @@ export default function CustomerServicesScreen() {
           <Ionicons
             name="search"
             size={18}
-            color={Colors.textSecondary}
+            color={colors.textSecondary}
             style={{ marginRight: 8 }}
           />
           <TextInput
             placeholder="Search specific service or task..."
-            placeholderTextColor={Colors.textMuted}
+            placeholderTextColor={colors.textMuted}
             value={searchQuery}
             onChangeText={setSearchQuery}
             style={styles.searchInput}
           />
           {Boolean(searchQuery) && (
             <TouchableOpacity onPress={() => setSearchQuery('')}>
-              <Ionicons name="close-circle" size={18} color={Colors.textMuted} />
+              <Ionicons name="close-circle" size={18} color={colors.textMuted} />
             </TouchableOpacity>
           )}
         </View>
@@ -447,7 +450,7 @@ export default function CustomerServicesScreen() {
                 <View key={service.id} style={[styles.serviceCard, Shadows.card]}>
                   <View style={styles.serviceHeader}>
                     <View style={styles.serviceIconCircle}>
-                      <Ionicons name={service.icon} size={22} color={Colors.primary} />
+                      <Ionicons name={service.icon} size={22} color={colors.primary} />
                     </View>
                     <View style={styles.serviceMeta}>
                       <Text style={styles.serviceTitle}>{service.title}</Text>
@@ -459,7 +462,7 @@ export default function CustomerServicesScreen() {
                           <Ionicons
                             name="time-outline"
                             size={12}
-                            color={Colors.textSecondary}
+                            color={colors.textSecondary}
                           />
                           <Text style={styles.durationText}>{service.duration}</Text>
                         </View>
@@ -468,7 +471,7 @@ export default function CustomerServicesScreen() {
                             <Ionicons
                               name="shield-checkmark"
                               size={11}
-                              color="#15803D"
+                              color={isDark ? '#6EE7B7' : '#15803D'}
                             />
                             <Text style={styles.providerBadgeText} numberOfLines={1}>
                               {service.provider_name || 'Verified Pro'}
@@ -493,7 +496,7 @@ export default function CustomerServicesScreen() {
                           onPress={() => handleRootDelete(service)}
                           activeOpacity={0.7}
                         >
-                          <Ionicons name="trash-outline" size={14} color="#7E22CE" />
+                          <Ionicons name="trash-outline" size={14} color={isDark ? '#E9D5FF' : '#7E22CE'} />
                           <Text style={styles.rootCatalogDeleteText}>Delete (Root)</Text>
                         </TouchableOpacity>
                       )}
@@ -569,7 +572,7 @@ export default function CustomerServicesScreen() {
                   disabled={isSubmitting}
                   style={styles.closeButton}
                 >
-                  <Ionicons name="close" size={22} color={Colors.textSecondary} />
+                  <Ionicons name="close" size={22} color={colors.textSecondary} />
                 </TouchableOpacity>
               </View>
 
@@ -584,7 +587,7 @@ export default function CustomerServicesScreen() {
                       <Ionicons
                         name={selectedService.icon}
                         size={20}
-                        color={Colors.primary}
+                        color={colors.primary}
                       />
                     </View>
                     <View style={{ flex: 1 }}>
@@ -609,7 +612,7 @@ export default function CustomerServicesScreen() {
                   <TextInput
                     style={styles.textInput}
                     placeholder="e.g. House 42, Block B, DHA Phase 5"
-                    placeholderTextColor={Colors.textMuted}
+                    placeholderTextColor={colors.textMuted}
                     value={address}
                     onChangeText={setAddress}
                   />
@@ -662,7 +665,7 @@ export default function CustomerServicesScreen() {
                     <Text style={styles.fieldLabel}>Contact Phone Number</Text>
                     {isPhoneVerified ? (
                       <View style={styles.verifiedBadge}>
-                        <Ionicons name="shield-checkmark" size={13} color="#15803D" />
+                        <Ionicons name="shield-checkmark" size={13} color={isDark ? '#6EE7B7' : '#15803D'} />
                         <Text style={styles.verifiedBadgeText}>Verified</Text>
                       </View>
                     ) : (
@@ -674,7 +677,7 @@ export default function CustomerServicesScreen() {
                         <Ionicons
                           name="checkmark-circle-outline"
                           size={13}
-                          color={Colors.primary}
+                          color={colors.primary}
                         />
                         <Text style={styles.verifyBtnText}>Verify Free (OTP)</Text>
                       </TouchableOpacity>
@@ -685,7 +688,7 @@ export default function CustomerServicesScreen() {
                     <TextInput
                       style={[styles.textInput, { flex: 1 }]}
                       placeholder="+92 300 1234567"
-                      placeholderTextColor={Colors.textMuted}
+                      placeholderTextColor={colors.textMuted}
                       value={customerPhone}
                       onChangeText={setCustomerPhone}
                       keyboardType="phone-pad"
@@ -714,7 +717,7 @@ export default function CustomerServicesScreen() {
                   <TextInput
                     style={[styles.textInput, styles.textArea]}
                     placeholder="Mention specific issues, gate instructions, or details..."
-                    placeholderTextColor={Colors.textMuted}
+                    placeholderTextColor={colors.textMuted}
                     value={notes}
                     onChangeText={setNotes}
                     multiline
@@ -781,405 +784,405 @@ export default function CustomerServicesScreen() {
 }
 
 
-const styles = StyleSheet.create({
-  safeArea: {
-    flex: 1,
-    backgroundColor: '#FFFFFF',
-  },
-  container: {
-    flex: 1,
-    backgroundColor: Colors.background,
-  },
-  searchBox: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#FFFFFF',
-    marginHorizontal: Spacing.md,
-    marginTop: Spacing.md,
-    marginBottom: Spacing.xs,
-    paddingHorizontal: Spacing.md,
-    height: 44,
-    borderRadius: BorderRadius.md,
-    borderWidth: 1,
-    borderColor: Colors.border,
-  },
-  searchInput: {
-    flex: 1,
-    fontSize: 14,
-    color: Colors.text,
-  },
-  categoryScrollWrapper: {
-    backgroundColor: '#FFFFFF',
-    borderBottomWidth: 1,
-    borderBottomColor: Colors.border,
-    paddingVertical: Spacing.sm,
-  },
-  categoryTabs: {
-    paddingHorizontal: Spacing.md,
-    gap: 8,
-  },
-  categoryTab: {
-    paddingHorizontal: 14,
-    paddingVertical: 7,
-    borderRadius: BorderRadius.full,
-    backgroundColor: Colors.background,
-    borderWidth: 1,
-    borderColor: Colors.border,
-  },
-  categoryTabActive: {
-    backgroundColor: Colors.primary,
-    borderColor: Colors.primary,
-  },
-  categoryTabText: {
-    fontSize: 12,
-    fontWeight: '600',
-    color: Colors.textSecondary,
-  },
-  categoryTabTextActive: {
-    color: '#FFFFFF',
-    fontWeight: '700',
-  },
-  listContainer: {
-    padding: Spacing.md,
-    paddingBottom: Spacing.xl,
-  },
-  serviceCard: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: BorderRadius.lg,
-    padding: Spacing.md,
-    marginBottom: Spacing.md,
-    borderWidth: 1,
-    borderColor: Colors.border,
-  },
-  serviceHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginBottom: Spacing.xs,
-  },
-  serviceIconCircle: {
-    width: 44,
-    height: 44,
-    borderRadius: BorderRadius.md,
-    backgroundColor: Colors.accentLight,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginRight: Spacing.md,
-  },
-  serviceMeta: {
-    flex: 1,
-  },
-  serviceTitle: {
-    fontSize: 15,
-    fontWeight: '700',
-    color: Colors.text,
-  },
-  tagRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginTop: 4,
-    gap: 8,
-  },
-  categoryPill: {
-    backgroundColor: Colors.background,
-    paddingHorizontal: 6,
-    paddingVertical: 2,
-    borderRadius: BorderRadius.xs,
-  },
-  categoryPillText: {
-    fontSize: 11,
-    color: Colors.textSecondary,
-    fontWeight: '500',
-  },
-  durationPill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 3,
-  },
-  durationText: {
-    fontSize: 11,
-    color: Colors.textSecondary,
-  },
-  providerBadge: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 3,
-    backgroundColor: '#DCFCE7',
-    paddingHorizontal: 6,
-    paddingVertical: 2,
-    borderRadius: BorderRadius.xs,
-  },
-  providerBadgeText: {
-    fontSize: 10,
-    fontWeight: '700',
-    color: '#15803D',
-    maxWidth: 120,
-  },
-  serviceDesc: {
-    fontSize: 13,
-    color: Colors.textSecondary,
-    lineHeight: 18,
-    marginVertical: Spacing.sm,
-  },
-  serviceFooter: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginTop: Spacing.xs,
-    paddingTop: Spacing.sm,
-    borderTopWidth: 1,
-    borderTopColor: Colors.divider,
-  },
-  priceLabel: {
-    fontSize: 10,
-    color: Colors.textSecondary,
-    textTransform: 'uppercase',
-    fontWeight: '600',
-  },
-  priceValue: {
-    fontSize: 16,
-    fontWeight: '800',
-    color: Colors.primary,
-  },
-  footerActionsRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-  },
-  rootCatalogDeleteBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    backgroundColor: '#FAF5FF',
-    borderWidth: 1,
-    borderColor: '#D8B4FE',
-    paddingHorizontal: 10,
-    paddingVertical: 8,
-    borderRadius: BorderRadius.md,
-  },
-  rootCatalogDeleteText: {
-    fontSize: 12,
-    fontWeight: '700',
-    color: '#7E22CE',
-  },
-  bookButton: {
-    backgroundColor: Colors.primary,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    paddingHorizontal: 16,
-    paddingVertical: 9,
-    borderRadius: BorderRadius.md,
-  },
-  bookedButton: {
-    backgroundColor: Colors.success,
-  },
-  bookButtonText: {
-    color: '#FFFFFF',
-    fontSize: 13,
-    fontWeight: '700',
-  },
-
-  // Modal Styles
-  modalOverlay: {
-    flex: 1,
-  },
-  modalBackdrop: {
-    flex: 1,
-    backgroundColor: 'rgba(15, 23, 42, 0.55)',
-    justifyContent: 'flex-end',
-  },
-  modalContent: {
-    backgroundColor: '#FFFFFF',
-    borderTopLeftRadius: BorderRadius.xl,
-    borderTopRightRadius: BorderRadius.xl,
-    maxHeight: '85%',
-    paddingBottom: Platform.OS === 'ios' ? 34 : Spacing.md,
-  },
-  modalHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: Spacing.lg,
-    paddingTop: Spacing.lg,
-    paddingBottom: Spacing.md,
-    borderBottomWidth: 1,
-    borderBottomColor: Colors.border,
-  },
-  modalHeaderTitle: {
-    fontSize: 18,
-    fontWeight: '800',
-    color: Colors.text,
-  },
-  modalHeaderSubtitle: {
-    fontSize: 13,
-    color: Colors.textSecondary,
-    marginTop: 2,
-  },
-  closeButton: {
-    padding: 6,
-    borderRadius: BorderRadius.full,
-    backgroundColor: Colors.background,
-  },
-  modalScrollBody: {
-    paddingHorizontal: Spacing.lg,
-    paddingTop: Spacing.md,
-    paddingBottom: Spacing.lg,
-  },
-  selectedServiceBanner: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: Colors.accentLight,
-    padding: Spacing.md,
-    borderRadius: BorderRadius.md,
-    marginBottom: Spacing.md,
-    gap: 12,
-  },
-  bannerIconBox: {
-    width: 40,
-    height: 40,
-    borderRadius: BorderRadius.sm,
-    backgroundColor: '#FFFFFF',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  bannerCategory: {
-    fontSize: 11,
-    fontWeight: '600',
-    color: Colors.accent,
-    textTransform: 'uppercase',
-  },
-  bannerTitle: {
-    fontSize: 14,
-    fontWeight: '700',
-    color: Colors.text,
-  },
-  bannerPrice: {
-    fontSize: 12,
-    fontWeight: '600',
-    color: Colors.primary,
-    marginTop: 2,
-  },
-  fieldGroup: {
-    marginBottom: Spacing.md,
-  },
-  fieldLabel: {
-    fontSize: 13,
-    fontWeight: '700',
-    color: Colors.text,
-    marginBottom: 6,
-  },
-  requiredStar: {
-    color: Colors.danger,
-  },
-  textInput: {
-    backgroundColor: Colors.background,
-    borderWidth: 1,
-    borderColor: Colors.border,
-    borderRadius: BorderRadius.md,
-    paddingHorizontal: Spacing.md,
-    paddingVertical: 10,
-    fontSize: 14,
-    color: Colors.text,
-  },
-  textArea: {
-    height: 72,
-    textAlignVertical: 'top',
-    paddingTop: 10,
-  },
-  modalActions: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    marginTop: Spacing.sm,
-  },
-  cancelModalButton: {
-    flex: 1,
-    paddingVertical: 12,
-    borderRadius: BorderRadius.md,
-    borderWidth: 1,
-    borderColor: Colors.border,
-    alignItems: 'center',
-    backgroundColor: Colors.background,
-  },
-  cancelModalButtonText: {
-    fontSize: 14,
-    fontWeight: '700',
-    color: Colors.textSecondary,
-  },
-  confirmModalButton: {
-    flex: 2,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
-    paddingVertical: 12,
-    borderRadius: BorderRadius.md,
-    backgroundColor: Colors.primary,
-  },
-  confirmModalButtonText: {
-    fontSize: 14,
-    fontWeight: '700',
-    color: '#FFFFFF',
-  },
-  phoneLabelRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 6,
-  },
-  verifiedBadge: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    backgroundColor: '#DCFCE7',
-    paddingHorizontal: 8,
-    paddingVertical: 2,
-    borderRadius: BorderRadius.full,
-  },
-  verifiedBadgeText: {
-    fontSize: 11,
-    fontWeight: '700',
-    color: '#15803D',
-  },
-  verifyBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    backgroundColor: '#EFF6FF',
-    paddingHorizontal: 8,
-    paddingVertical: 2,
-    borderRadius: BorderRadius.full,
-    borderWidth: 1,
-    borderColor: '#BFDBFE',
-  },
-  verifyBtnText: {
-    fontSize: 11,
-    fontWeight: '700',
-    color: Colors.primary,
-  },
-  phoneInputRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-  },
-  inlineVerifyBtn: {
-    backgroundColor: Colors.primary,
-    paddingHorizontal: 12,
-    height: 44,
-    borderRadius: BorderRadius.md,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  inlineVerifyBtnText: {
-    color: '#FFFFFF',
-    fontSize: 12,
-    fontWeight: '700',
-  },
-  phoneHint: {
-    fontSize: 11,
-    color: '#15803D',
-    marginTop: 4,
-    fontWeight: '500',
-  },
-});
+const createStyles = (colors: ColorsType, isDark: boolean) =>
+  StyleSheet.create({
+    safeArea: {
+      flex: 1,
+      backgroundColor: colors.surface,
+    },
+    container: {
+      flex: 1,
+      backgroundColor: colors.background,
+    },
+    searchBox: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      backgroundColor: colors.surface,
+      marginHorizontal: Spacing.md,
+      marginTop: Spacing.md,
+      marginBottom: Spacing.xs,
+      paddingHorizontal: Spacing.md,
+      height: 44,
+      borderRadius: BorderRadius.md,
+      borderWidth: 1,
+      borderColor: colors.border,
+    },
+    searchInput: {
+      flex: 1,
+      fontSize: 14,
+      color: colors.text,
+    },
+    categoryScrollWrapper: {
+      backgroundColor: colors.surface,
+      borderBottomWidth: 1,
+      borderBottomColor: colors.border,
+      paddingVertical: Spacing.sm,
+    },
+    categoryTabs: {
+      paddingHorizontal: Spacing.md,
+      gap: 8,
+    },
+    categoryTab: {
+      paddingHorizontal: 14,
+      paddingVertical: 7,
+      borderRadius: BorderRadius.full,
+      backgroundColor: colors.background,
+      borderWidth: 1,
+      borderColor: colors.border,
+    },
+    categoryTabActive: {
+      backgroundColor: colors.primary,
+      borderColor: colors.primary,
+    },
+    categoryTabText: {
+      fontSize: 12,
+      fontWeight: '600',
+      color: colors.textSecondary,
+    },
+    categoryTabTextActive: {
+      color: '#FFFFFF',
+      fontWeight: '700',
+    },
+    listContainer: {
+      padding: Spacing.md,
+      paddingBottom: Spacing.xl,
+    },
+    serviceCard: {
+      backgroundColor: colors.surface,
+      borderRadius: BorderRadius.lg,
+      padding: Spacing.md,
+      marginBottom: Spacing.md,
+      borderWidth: 1,
+      borderColor: colors.border,
+    },
+    serviceHeader: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      marginBottom: Spacing.xs,
+    },
+    serviceIconCircle: {
+      width: 44,
+      height: 44,
+      borderRadius: BorderRadius.md,
+      backgroundColor: colors.accentLight,
+      alignItems: 'center',
+      justifyContent: 'center',
+      marginRight: Spacing.md,
+    },
+    serviceMeta: {
+      flex: 1,
+    },
+    serviceTitle: {
+      fontSize: 15,
+      fontWeight: '700',
+      color: colors.text,
+    },
+    tagRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      flexWrap: 'wrap',
+      marginTop: 4,
+      gap: 8,
+    },
+    categoryPill: {
+      backgroundColor: colors.background,
+      paddingHorizontal: 6,
+      paddingVertical: 2,
+      borderRadius: BorderRadius.xs,
+    },
+    categoryPillText: {
+      fontSize: 11,
+      color: colors.textSecondary,
+      fontWeight: '500',
+    },
+    durationPill: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 3,
+    },
+    durationText: {
+      fontSize: 11,
+      color: colors.textSecondary,
+    },
+    providerBadge: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 3,
+      backgroundColor: colors.successLight,
+      paddingHorizontal: 6,
+      paddingVertical: 2,
+      borderRadius: BorderRadius.xs,
+    },
+    providerBadgeText: {
+      fontSize: 10,
+      fontWeight: '700',
+      color: isDark ? '#6EE7B7' : '#15803D',
+      maxWidth: 120,
+    },
+    serviceDesc: {
+      fontSize: 13,
+      color: colors.textSecondary,
+      lineHeight: 18,
+      marginVertical: Spacing.sm,
+    },
+    serviceFooter: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      alignItems: 'center',
+      marginTop: Spacing.xs,
+      paddingTop: Spacing.sm,
+      borderTopWidth: 1,
+      borderTopColor: colors.divider,
+    },
+    priceLabel: {
+      fontSize: 10,
+      color: colors.textSecondary,
+      textTransform: 'uppercase',
+      fontWeight: '600',
+    },
+    priceValue: {
+      fontSize: 16,
+      fontWeight: '800',
+      color: colors.primary,
+    },
+    footerActionsRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 8,
+    },
+    rootCatalogDeleteBtn: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 4,
+      backgroundColor: isDark ? '#3B0764' : '#FAF5FF',
+      borderWidth: 1,
+      borderColor: isDark ? '#7E22CE' : '#D8B4FE',
+      paddingHorizontal: 10,
+      paddingVertical: 8,
+      borderRadius: BorderRadius.md,
+    },
+    rootCatalogDeleteText: {
+      fontSize: 12,
+      fontWeight: '700',
+      color: isDark ? '#E9D5FF' : '#7E22CE',
+    },
+    bookButton: {
+      backgroundColor: colors.primary,
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 6,
+      paddingHorizontal: 16,
+      paddingVertical: 9,
+      borderRadius: BorderRadius.md,
+    },
+    bookedButton: {
+      backgroundColor: colors.success,
+    },
+    bookButtonText: {
+      color: '#FFFFFF',
+      fontSize: 13,
+      fontWeight: '700',
+    },
+    modalOverlay: {
+      flex: 1,
+    },
+    modalBackdrop: {
+      flex: 1,
+      backgroundColor: colors.modalBackdrop,
+      justifyContent: 'flex-end',
+    },
+    modalContent: {
+      backgroundColor: colors.surface,
+      borderTopLeftRadius: BorderRadius.xl,
+      borderTopRightRadius: BorderRadius.xl,
+      maxHeight: '85%',
+      paddingBottom: Platform.OS === 'ios' ? 34 : Spacing.md,
+    },
+    modalHeader: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      paddingHorizontal: Spacing.lg,
+      paddingTop: Spacing.lg,
+      paddingBottom: Spacing.md,
+      borderBottomWidth: 1,
+      borderBottomColor: colors.border,
+    },
+    modalHeaderTitle: {
+      fontSize: 18,
+      fontWeight: '800',
+      color: colors.text,
+    },
+    modalHeaderSubtitle: {
+      fontSize: 13,
+      color: colors.textSecondary,
+      marginTop: 2,
+    },
+    closeButton: {
+      padding: 6,
+      borderRadius: BorderRadius.full,
+      backgroundColor: colors.background,
+    },
+    modalScrollBody: {
+      paddingHorizontal: Spacing.lg,
+      paddingTop: Spacing.md,
+      paddingBottom: Spacing.lg,
+    },
+    selectedServiceBanner: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      backgroundColor: colors.accentLight,
+      padding: Spacing.md,
+      borderRadius: BorderRadius.md,
+      marginBottom: Spacing.md,
+      gap: 12,
+    },
+    bannerIconBox: {
+      width: 40,
+      height: 40,
+      borderRadius: BorderRadius.sm,
+      backgroundColor: colors.surface,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    bannerCategory: {
+      fontSize: 11,
+      fontWeight: '600',
+      color: isDark ? '#BAE6FD' : colors.accent,
+      textTransform: 'uppercase',
+    },
+    bannerTitle: {
+      fontSize: 14,
+      fontWeight: '700',
+      color: colors.text,
+    },
+    bannerPrice: {
+      fontSize: 12,
+      fontWeight: '600',
+      color: isDark ? '#E0F2FE' : colors.primary,
+      marginTop: 2,
+    },
+    fieldGroup: {
+      marginBottom: Spacing.md,
+    },
+    fieldLabel: {
+      fontSize: 13,
+      fontWeight: '700',
+      color: colors.text,
+      marginBottom: 6,
+    },
+    requiredStar: {
+      color: colors.danger,
+    },
+    textInput: {
+      backgroundColor: colors.inputBackground,
+      borderWidth: 1,
+      borderColor: colors.inputBorder,
+      borderRadius: BorderRadius.md,
+      paddingHorizontal: Spacing.md,
+      paddingVertical: 10,
+      fontSize: 14,
+      color: colors.text,
+    },
+    textArea: {
+      height: 72,
+      textAlignVertical: 'top',
+      paddingTop: 10,
+    },
+    modalActions: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 12,
+      marginTop: Spacing.sm,
+    },
+    cancelModalButton: {
+      flex: 1,
+      paddingVertical: 12,
+      borderRadius: BorderRadius.md,
+      borderWidth: 1,
+      borderColor: colors.border,
+      alignItems: 'center',
+      backgroundColor: colors.background,
+    },
+    cancelModalButtonText: {
+      fontSize: 14,
+      fontWeight: '700',
+      color: colors.textSecondary,
+    },
+    confirmModalButton: {
+      flex: 2,
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: 8,
+      paddingVertical: 12,
+      borderRadius: BorderRadius.md,
+      backgroundColor: colors.primary,
+    },
+    confirmModalButtonText: {
+      fontSize: 14,
+      fontWeight: '700',
+      color: '#FFFFFF',
+    },
+    phoneLabelRow: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      alignItems: 'center',
+      marginBottom: 6,
+    },
+    verifiedBadge: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 4,
+      backgroundColor: colors.successLight,
+      paddingHorizontal: 8,
+      paddingVertical: 2,
+      borderRadius: BorderRadius.full,
+    },
+    verifiedBadgeText: {
+      fontSize: 11,
+      fontWeight: '700',
+      color: isDark ? '#6EE7B7' : '#15803D',
+    },
+    verifyBtn: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 4,
+      backgroundColor: colors.accentLight,
+      paddingHorizontal: 8,
+      paddingVertical: 2,
+      borderRadius: BorderRadius.full,
+      borderWidth: 1,
+      borderColor: colors.primary,
+    },
+    verifyBtnText: {
+      fontSize: 11,
+      fontWeight: '700',
+      color: isDark ? '#E0F2FE' : colors.primary,
+    },
+    phoneInputRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 8,
+    },
+    inlineVerifyBtn: {
+      backgroundColor: colors.primary,
+      paddingHorizontal: 12,
+      height: 44,
+      borderRadius: BorderRadius.md,
+      justifyContent: 'center',
+      alignItems: 'center',
+    },
+    inlineVerifyBtnText: {
+      color: '#FFFFFF',
+      fontSize: 12,
+      fontWeight: '700',
+    },
+    phoneHint: {
+      fontSize: 11,
+      color: isDark ? '#6EE7B7' : '#15803D',
+      marginTop: 4,
+      fontWeight: '500',
+    },
+  });
 

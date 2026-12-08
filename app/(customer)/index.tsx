@@ -11,15 +11,14 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '@/context/ThemeContext';
-import { Spacing, BorderRadius, Shadows, Typography } from '@/constants/Theme';
+import { Spacing, BorderRadius, Shadows } from '@/constants/Theme';
 import { Header } from '@/components/Header';
 import { CategoryCard } from '@/components/CategoryCard';
-import { ThemeToggleSwitch } from '@/components/ThemeToggleSwitch';
 import { SERVICE_CATEGORIES } from '@/constants/Categories';
 
 export default function CustomerHomeScreen() {
   const router = useRouter();
-  const { colors, isDark } = useTheme();
+  const { colors, isDark, typography } = useTheme();
   const [searchQuery, setSearchQuery] = useState('');
 
   const filteredCategories = SERVICE_CATEGORIES.filter((cat) =>
@@ -35,12 +34,11 @@ export default function CustomerHomeScreen() {
         contentContainerStyle={styles.container}
         showsVerticalScrollIndicator={false}
       >
-        {/* Top Controls: Direct Theme Switch Toggle */}
+        {/* Page Heading */}
         <View style={styles.topControlRow}>
           <Text style={[styles.welcomeGreeting, typography.headlineMedium, { color: colors.text }]}>
             Find & Book Services
           </Text>
-          <ThemeToggleSwitch />
         </View>
 
         {/* Search Bar */}

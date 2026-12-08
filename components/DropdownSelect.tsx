@@ -153,17 +153,17 @@ export function DropdownSelect({
   const displayLabel = value || placeholder;
   const isSelected = Boolean(value);
 
-  const modalBackgroundColor = isDark ? '#1E293B' : '#FFFFFF';
-  const modalOverlayColor = isDark ? 'rgba(0, 0, 0, 0.7)' : 'rgba(15, 23, 42, 0.55)';
-  const searchBackgroundColor = isDark ? '#1E293B' : colors.background;
-  const inputBackgroundColor = isDark ? '#1E293B' : colors.inputBackground;
-  const optionActiveBackgroundColor = isDark ? '#1E3A5F' : '#EFF6FF';
+  const modalBackgroundColor = colors.surface;
+  const modalOverlayColor = colors.modalBackdrop;
+  const searchBackgroundColor = colors.inputBackground;
+  const inputBackgroundColor = colors.inputBackground;
+  const optionActiveBackgroundColor = isDark ? `${colors.primary}22` : colors.accentLight;
 
   return (
     <View style={styles.container}>
       <View style={styles.labelRow}>
         <Text style={[styles.label, typography.labelMedium, { color: colors.text }]}>
-          {label} {required && <Text style={styles.requiredStar}>*</Text>}
+          {label} {required && <Text style={[styles.requiredStar, { color: colors.danger }]}>*</Text>}
         </Text>
         {isCustomSelected && (
           <TouchableOpacity
@@ -182,9 +182,9 @@ export function DropdownSelect({
         <TouchableOpacity
           style={[
             styles.selectTrigger,
-            modalVisible && styles.selectTriggerActive,
-            Boolean(error) && styles.selectTriggerError,
             { backgroundColor: inputBackgroundColor, borderColor: colors.inputBorder },
+            modalVisible && { borderColor: colors.primary },
+            Boolean(error) && { borderColor: colors.danger },
           ]}
           onPress={() => setModalVisible(true)}
           activeOpacity={0.7}
@@ -376,7 +376,7 @@ export function DropdownSelect({
                         style={[
                           styles.optionItem,
                           isItemActive && styles.optionItemActive,
-                          isNotInList && styles.notInListOptionItem,
+                          isNotInList && [styles.notInListOptionItem, { borderColor: colors.success }],
                           { backgroundColor: isItemActive ? optionActiveBackgroundColor : 'transparent' },
                         ]}
                         onPress={() => handleSelectItem(item)}
@@ -390,7 +390,7 @@ export function DropdownSelect({
                                 typography.bodyMedium,
                                 isItemActive && styles.optionLabelActive,
                                 isNotInList && styles.notInListOptionLabel,
-                                { color: isItemActive ? colors.primary : isNotInList ? '#15803D' : colors.text },
+                                { color: isItemActive ? colors.primary : isNotInList ? colors.success : colors.text },
                               ]}
                             >
                               {item.label}
@@ -399,16 +399,18 @@ export function DropdownSelect({
                               <View
                                 style={[
                                   styles.badge,
-                                  item.badge === 'URGENT' && styles.badgeUrgent,
-                                  isNotInList && styles.notInListBadge,
+                                  { backgroundColor: colors.background, borderColor: colors.border },
+                                  item.badge === 'URGENT' && { backgroundColor: colors.dangerLight, borderColor: colors.danger },
+                                  isNotInList && { backgroundColor: colors.successLight, borderColor: colors.success },
                                 ]}
                               >
                                 <Text
                                   style={[
                                     styles.badgeText,
                                     typography.labelMedium,
-                                    item.badge === 'URGENT' && styles.badgeTextUrgent,
-                                    isNotInList && styles.notInListBadgeText,
+                                    { color: colors.textSecondary },
+                                    item.badge === 'URGENT' && { color: colors.danger },
+                                    isNotInList && { color: colors.success },
                                   ]}
                                 >
                                   {item.badge}
@@ -422,7 +424,7 @@ export function DropdownSelect({
                                 styles.optionSublabel,
                                 typography.bodySmall,
                                 isNotInList && styles.notInListOptionSublabel,
-                                { color: isNotInList ? '#166534' : colors.textSecondary },
+                                { color: isNotInList ? colors.success : colors.textSecondary },
                               ]}
                             >
                               {item.sublabel}
@@ -634,23 +636,14 @@ const styles = StyleSheet.create({
     marginTop: 2,
   },
   badge: {
-    backgroundColor: '#F8FAFC',
     paddingHorizontal: 6,
     paddingVertical: 2,
     borderRadius: BorderRadius.xs,
     borderWidth: 1,
-    borderColor: '#E2E8F0',
-  },
-  badgeUrgent: {
-    backgroundColor: '#FEE2E2',
-    borderColor: '#FECACA',
   },
   badgeText: {
     fontSize: 10,
     fontWeight: '700',
-  },
-  badgeTextUrgent: {
-    color: '#EF4444',
   },
   emptyContainer: {
     alignItems: 'center',
@@ -662,20 +655,12 @@ const styles = StyleSheet.create({
   },
   notInListOptionItem: {
     borderWidth: 1,
-    borderColor: '#BBF7D0',
     marginVertical: 4,
   },
   notInListOptionLabel: {
     fontWeight: '700',
   },
   notInListOptionSublabel: {},
-  notInListBadge: {
-    backgroundColor: '#DCFCE7',
-    borderColor: '#86EFAC',
-  },
-  notInListBadgeText: {
-    color: '#15803D',
-  },
   customAddCard: {
     padding: Spacing.md,
   },

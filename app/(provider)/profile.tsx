@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import {
   StyleSheet,
   Text,
@@ -12,7 +12,8 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
-import { Colors, Spacing, BorderRadius, Shadows } from '@/constants/Theme';
+import { Spacing, BorderRadius, Shadows, ColorsType } from '@/constants/Theme';
+import { useTheme } from '@/context/ThemeContext';
 import { Header } from '@/components/Header';
 import { Button } from '@/components/Button';
 import { StatusBadge } from '@/components/StatusBadge';
@@ -20,6 +21,8 @@ import { PhoneVerificationModal } from '@/components/PhoneVerificationModal';
 import { useAuth } from '@/context/AuthContext';
 
 export default function ProviderProfileScreen() {
+  const { colors, isDark } = useTheme();
+  const styles = useMemo(() => createStyles(colors, isDark), [colors, isDark]);
   const router = useRouter();
   const { profile, providerData, logout, toggleAvailability, isMockMode, isPhoneVerified, setPhoneVerified } = useAuth();
   const [phoneModalVisible, setPhoneModalVisible] = useState(false);
@@ -105,8 +108,8 @@ export default function ProviderProfileScreen() {
             <Switch
               value={isAvailable}
               onValueChange={toggleAvailability}
-              trackColor={{ false: '#CBD5E1', true: Colors.successLight }}
-              thumbColor={isAvailable ? Colors.success : '#94A3B8'}
+              trackColor={{ false: colors.border, true: colors.successLight }}
+              thumbColor={isAvailable ? colors.success : colors.textMuted}
             />
           </View>
         </View>
@@ -143,7 +146,7 @@ export default function ProviderProfileScreen() {
           <Text style={styles.sectionHeader}>Business Details</Text>
 
           <View style={styles.infoRow}>
-            <Ionicons name="mail-outline" size={18} color={Colors.textSecondary} />
+            <Ionicons name="mail-outline" size={18} color={colors.textSecondary} />
             <View style={styles.infoCol}>
               <Text style={styles.infoLabel}>Email</Text>
               <Text style={styles.infoVal}>{profile?.email || 'provider@fixmate.com'}</Text>
@@ -151,13 +154,13 @@ export default function ProviderProfileScreen() {
           </View>
 
           <View style={styles.infoRow}>
-            <Ionicons name="call-outline" size={18} color={Colors.textSecondary} />
+            <Ionicons name="call-outline" size={18} color={colors.textSecondary} />
             <View style={styles.infoCol}>
               <View style={styles.phoneLabelRow}>
                 <Text style={styles.infoLabel}>Contact Number</Text>
                 {isPhoneVerified || profile?.is_phone_verified ? (
                   <View style={styles.verifiedTag}>
-                    <Ionicons name="shield-checkmark" size={11} color="#15803D" />
+                    <Ionicons name="shield-checkmark" size={11} color={isDark ? '#6EE7B7' : '#15803D'} />
                     <Text style={styles.verifiedTagText}>Verified Pro</Text>
                   </View>
                 ) : (
@@ -166,7 +169,7 @@ export default function ProviderProfileScreen() {
                     onPress={() => setPhoneModalVisible(true)}
                     activeOpacity={0.7}
                   >
-                    <Ionicons name="shield-outline" size={11} color={Colors.primary} />
+                    <Ionicons name="shield-outline" size={11} color={colors.primary} />
                     <Text style={styles.verifyBtnText}>Verify Free</Text>
                   </TouchableOpacity>
                 )}
@@ -177,7 +180,7 @@ export default function ProviderProfileScreen() {
 
 
           <View style={styles.infoRow}>
-            <Ionicons name="cash-outline" size={18} color={Colors.textSecondary} />
+            <Ionicons name="cash-outline" size={18} color={colors.textSecondary} />
             <View style={styles.infoCol}>
               <Text style={styles.infoLabel}>Standard Visit Fee</Text>
               <Text style={styles.infoVal}>Rs. {hourlyRate.toLocaleString()} / visit</Text>
@@ -191,18 +194,18 @@ export default function ProviderProfileScreen() {
             style={styles.menuRow}
             onPress={() => Alert.alert('Provider Helpdesk', 'FixMate Pro Helpline: 042-111-FIXPRO\nWhatsApp: +92 312 FIXMATE')}
           >
-            <Ionicons name="headset-outline" size={20} color={Colors.accent} />
+            <Ionicons name="headset-outline" size={20} color={colors.accent} />
             <Text style={styles.menuRowText}>Provider Hotline & WhatsApp</Text>
-            <Ionicons name="chevron-forward" size={18} color={Colors.textMuted} />
+            <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
           </TouchableOpacity>
 
           <TouchableOpacity
             style={styles.menuRow}
             onPress={() => Alert.alert('Safety Standards', 'Maintain safety protocols, wear company jacket, and carry your CNIC.')}
           >
-            <Ionicons name="shield-outline" size={20} color={Colors.success} />
+            <Ionicons name="shield-outline" size={20} color={colors.success} />
             <Text style={styles.menuRowText}>Safety & Code of Conduct</Text>
-            <Ionicons name="chevron-forward" size={18} color={Colors.textMuted} />
+            <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
           </TouchableOpacity>
         </View>
 
@@ -244,226 +247,227 @@ export default function ProviderProfileScreen() {
 }
 
 
-const styles = StyleSheet.create({
-  safeArea: {
-    flex: 1,
-    backgroundColor: '#FFFFFF',
-  },
-  container: {
-    padding: Spacing.md,
-    paddingBottom: Spacing.xl,
-  },
-  profileCard: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: BorderRadius.lg,
-    padding: Spacing.lg,
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginBottom: Spacing.md,
-    borderWidth: 1,
-    borderColor: Colors.border,
-  },
-  avatarCircle: {
-    width: 64,
-    height: 64,
-    borderRadius: 32,
-    backgroundColor: Colors.accent,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginRight: Spacing.md,
-    overflow: 'hidden',
-  },
-  avatarImage: {
-    width: 64,
-    height: 64,
-    borderRadius: 32,
-  },
-  avatarInitials: {
-    fontSize: 22,
-    fontWeight: '800',
-    color: '#FFFFFF',
-  },
-  profileInfo: {
-    flex: 1,
-  },
-  userName: {
-    fontSize: 18,
-    fontWeight: '800',
-    color: Colors.text,
-  },
-  tradeBadge: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: Colors.primary,
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: BorderRadius.xs,
-    alignSelf: 'flex-start',
-    marginTop: 4,
-    gap: 4,
-  },
-  tradeBadgeText: {
-    fontSize: 11,
-    fontWeight: '700',
-    color: '#FFFFFF',
-  },
-  statusRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginTop: 6,
-  },
-  statusLabel: {
-    fontSize: 11,
-    color: Colors.textSecondary,
-    fontWeight: '500',
-  },
-  sectionCard: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: BorderRadius.lg,
-    padding: Spacing.md,
-    marginBottom: Spacing.md,
-    borderWidth: 1,
-    borderColor: Colors.border,
-  },
-  switchRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  switchTitle: {
-    fontSize: 14,
-    fontWeight: '700',
-    color: Colors.text,
-  },
-  switchSubtitle: {
-    fontSize: 12,
-    color: Colors.textSecondary,
-    marginTop: 2,
-    lineHeight: 16,
-    paddingRight: 8,
-  },
-  sectionHeader: {
-    fontSize: 13,
-    fontWeight: '700',
-    color: Colors.text,
-    marginBottom: Spacing.sm,
-    textTransform: 'uppercase',
-    letterSpacing: 0.5,
-  },
-  statsRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-around',
-    alignItems: 'center',
-    paddingVertical: Spacing.sm,
-  },
-  statCol: {
-    alignItems: 'center',
-  },
-  statNum: {
-    fontSize: 18,
-    fontWeight: '800',
-    color: Colors.primary,
-  },
-  statLbl: {
-    fontSize: 11,
-    color: Colors.textSecondary,
-    marginTop: 2,
-  },
-  statDivider: {
-    width: 1,
-    height: 30,
-    backgroundColor: Colors.divider,
-  },
-  bioText: {
-    fontSize: 13,
-    color: Colors.text,
-    lineHeight: 19,
-  },
-  infoRow: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    marginBottom: Spacing.sm,
-    gap: 12,
-  },
-  infoCol: {
-    flex: 1,
-  },
-  infoLabel: {
-    fontSize: 11,
-    color: Colors.textSecondary,
-    fontWeight: '500',
-  },
-  infoVal: {
-    fontSize: 13,
-    color: Colors.text,
-    fontWeight: '600',
-    marginTop: 1,
-  },
-  menuRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingVertical: 12,
-    borderBottomWidth: 1,
-    borderBottomColor: Colors.divider,
-    gap: 12,
-  },
-  menuRowText: {
-    flex: 1,
-    fontSize: 14,
-    fontWeight: '600',
-    color: Colors.text,
-  },
-  systemBox: {
-    alignItems: 'center',
-    marginVertical: Spacing.md,
-  },
-  systemText: {
-    fontSize: 12,
-    fontWeight: '600',
-    color: Colors.textSecondary,
-  },
-  systemSubtext: {
-    fontSize: 11,
-    color: Colors.textMuted,
-    marginTop: 2,
-  },
-  logoutBtn: {
-    marginTop: Spacing.sm,
-  },
-  phoneLabelRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 2,
-  },
-  verifiedTag: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 3,
-    backgroundColor: '#DCFCE7',
-    paddingHorizontal: 7,
-    paddingVertical: 1,
-    borderRadius: BorderRadius.full,
-  },
-  verifiedTagText: {
-    fontSize: 10,
-    fontWeight: '700',
-    color: '#15803D',
-  },
-  verifyBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 3,
-    backgroundColor: '#EFF6FF',
-    paddingHorizontal: 8,
-    paddingVertical: 1,
-    borderRadius: BorderRadius.full,
-    borderWidth: 1,
-    borderColor: '#BFDBFE',
-  },
-  verifyBtnText: {
-    fontSize: 10,
-    fontWeight: '700',
-    color: Colors.primary,
-  },
-});
+const createStyles = (colors: ColorsType, isDark: boolean) =>
+  StyleSheet.create({
+    safeArea: {
+      flex: 1,
+      backgroundColor: colors.background,
+    },
+    container: {
+      padding: Spacing.md,
+      paddingBottom: Spacing.xl,
+    },
+    profileCard: {
+      backgroundColor: colors.surface,
+      borderRadius: BorderRadius.lg,
+      padding: Spacing.lg,
+      flexDirection: 'row',
+      alignItems: 'center',
+      marginBottom: Spacing.md,
+      borderWidth: 1,
+      borderColor: colors.border,
+    },
+    avatarCircle: {
+      width: 64,
+      height: 64,
+      borderRadius: 32,
+      backgroundColor: colors.accent,
+      alignItems: 'center',
+      justifyContent: 'center',
+      marginRight: Spacing.md,
+      overflow: 'hidden',
+    },
+    avatarImage: {
+      width: 64,
+      height: 64,
+      borderRadius: 32,
+    },
+    avatarInitials: {
+      fontSize: 22,
+      fontWeight: '800',
+      color: '#FFFFFF',
+    },
+    profileInfo: {
+      flex: 1,
+    },
+    userName: {
+      fontSize: 18,
+      fontWeight: '800',
+      color: colors.text,
+    },
+    tradeBadge: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      backgroundColor: colors.primary,
+      paddingHorizontal: 8,
+      paddingVertical: 3,
+      borderRadius: BorderRadius.xs,
+      alignSelf: 'flex-start',
+      marginTop: 4,
+      gap: 4,
+    },
+    tradeBadgeText: {
+      fontSize: 11,
+      fontWeight: '700',
+      color: '#FFFFFF',
+    },
+    statusRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      marginTop: 6,
+    },
+    statusLabel: {
+      fontSize: 11,
+      color: colors.textSecondary,
+      fontWeight: '500',
+    },
+    sectionCard: {
+      backgroundColor: colors.surface,
+      borderRadius: BorderRadius.lg,
+      padding: Spacing.md,
+      marginBottom: Spacing.md,
+      borderWidth: 1,
+      borderColor: colors.border,
+    },
+    switchRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+    },
+    switchTitle: {
+      fontSize: 14,
+      fontWeight: '700',
+      color: colors.text,
+    },
+    switchSubtitle: {
+      fontSize: 12,
+      color: colors.textSecondary,
+      marginTop: 2,
+      lineHeight: 16,
+      paddingRight: 8,
+    },
+    sectionHeader: {
+      fontSize: 13,
+      fontWeight: '700',
+      color: colors.text,
+      marginBottom: Spacing.sm,
+      textTransform: 'uppercase',
+      letterSpacing: 0.5,
+    },
+    statsRow: {
+      flexDirection: 'row',
+      justifyContent: 'space-around',
+      alignItems: 'center',
+      paddingVertical: Spacing.sm,
+    },
+    statCol: {
+      alignItems: 'center',
+    },
+    statNum: {
+      fontSize: 18,
+      fontWeight: '800',
+      color: colors.primary,
+    },
+    statLbl: {
+      fontSize: 11,
+      color: colors.textSecondary,
+      marginTop: 2,
+    },
+    statDivider: {
+      width: 1,
+      height: 30,
+      backgroundColor: colors.divider,
+    },
+    bioText: {
+      fontSize: 13,
+      color: colors.text,
+      lineHeight: 19,
+    },
+    infoRow: {
+      flexDirection: 'row',
+      alignItems: 'flex-start',
+      marginBottom: Spacing.sm,
+      gap: 12,
+    },
+    infoCol: {
+      flex: 1,
+    },
+    infoLabel: {
+      fontSize: 11,
+      color: colors.textSecondary,
+      fontWeight: '500',
+    },
+    infoVal: {
+      fontSize: 13,
+      color: colors.text,
+      fontWeight: '600',
+      marginTop: 1,
+    },
+    menuRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      paddingVertical: 12,
+      borderBottomWidth: 1,
+      borderBottomColor: colors.divider,
+      gap: 12,
+    },
+    menuRowText: {
+      flex: 1,
+      fontSize: 14,
+      fontWeight: '600',
+      color: colors.text,
+    },
+    systemBox: {
+      alignItems: 'center',
+      marginVertical: Spacing.md,
+    },
+    systemText: {
+      fontSize: 12,
+      fontWeight: '600',
+      color: colors.textSecondary,
+    },
+    systemSubtext: {
+      fontSize: 11,
+      color: colors.textMuted,
+      marginTop: 2,
+    },
+    logoutBtn: {
+      marginTop: Spacing.sm,
+    },
+    phoneLabelRow: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      alignItems: 'center',
+      marginBottom: 2,
+    },
+    verifiedTag: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 3,
+      backgroundColor: colors.successLight,
+      paddingHorizontal: 7,
+      paddingVertical: 1,
+      borderRadius: BorderRadius.full,
+    },
+    verifiedTagText: {
+      fontSize: 10,
+      fontWeight: '700',
+      color: isDark ? '#6EE7B7' : '#15803D',
+    },
+    verifyBtn: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 3,
+      backgroundColor: colors.accentLight,
+      paddingHorizontal: 8,
+      paddingVertical: 1,
+      borderRadius: BorderRadius.full,
+      borderWidth: 1,
+      borderColor: colors.primary,
+    },
+    verifyBtnText: {
+      fontSize: 10,
+      fontWeight: '700',
+      color: isDark ? '#E0F2FE' : colors.primary,
+    },
+  });
 

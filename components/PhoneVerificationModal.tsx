@@ -12,7 +12,8 @@ import {
   Linking,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { Colors, Spacing, BorderRadius, Shadows } from '@/constants/Theme';
+import { Spacing, BorderRadius, Shadows } from '@/constants/Theme';
+import { useTheme } from '@/context/ThemeContext';
 import {
   validatePakistaniPhone,
   sendFreePhoneOTP,
@@ -36,6 +37,7 @@ export function PhoneVerificationModal({
   title = 'Verify Phone Number',
   description = 'An SMS OTP will be sent to your number via your registered SMS gateway.',
 }: PhoneVerificationModalProps) {
+  const { colors, isDark } = useTheme();
   const [phoneNumber, setPhoneNumber] = useState(initialPhone);
   const [step, setStep] = useState<'input' | 'otp' | 'success'>('input');
   const [otpCode, setOtpCode] = useState('');
@@ -134,6 +136,8 @@ export function PhoneVerificationModal({
     }
   };
 
+  const greenAccent = isDark ? '#6EE7B7' : '#15803D';
+
   return (
     <Modal
       visible={visible}
@@ -143,50 +147,50 @@ export function PhoneVerificationModal({
     >
       <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        style={styles.modalOverlay}
+        style={[styles.modalOverlay, { backgroundColor: colors.modalBackdrop }]}
       >
         <TouchableOpacity
           style={StyleSheet.absoluteFill}
           onPress={onClose}
           activeOpacity={1}
         />
-        <View style={[styles.modalCard, Shadows.modal]}>
+        <View style={[styles.modalCard, Shadows.modal, { backgroundColor: colors.surface, borderColor: colors.border, borderWidth: 1 }]}>
           {/* Header */}
           <View style={styles.modalHeader}>
             <View style={styles.headerTitleBox}>
-              <View style={styles.shieldIcon}>
+              <View style={[styles.shieldIcon, { backgroundColor: colors.primary }]}>
                 <Ionicons name="shield-checkmark" size={18} color="#FFFFFF" />
               </View>
-              <Text style={styles.modalTitle}>{title}</Text>
+              <Text style={[styles.modalTitle, { color: colors.text }]}>{title}</Text>
             </View>
-            <TouchableOpacity onPress={onClose} style={styles.closeBtn}>
-              <Ionicons name="close" size={20} color={Colors.textSecondary} />
+            <TouchableOpacity onPress={onClose} style={[styles.closeBtn, { backgroundColor: colors.background }]}>
+              <Ionicons name="close" size={20} color={colors.textSecondary} />
             </TouchableOpacity>
           </View>
 
-          <Text style={styles.modalDescription}>{description}</Text>
+          <Text style={[styles.modalDescription, { color: colors.textSecondary }]}>{description}</Text>
 
           {/* Error Message */}
           {Boolean(errorMsg) && (
-            <View style={styles.errorBanner}>
-              <Ionicons name="alert-circle" size={16} color={Colors.danger} />
-              <Text style={styles.errorBannerText}>{errorMsg}</Text>
+            <View style={[styles.errorBanner, { backgroundColor: colors.dangerLight }]}>
+              <Ionicons name="alert-circle" size={16} color={colors.danger} />
+              <Text style={[styles.errorBannerText, { color: colors.danger }]}>{errorMsg}</Text>
             </View>
           )}
 
           {/* STEP 1: Input Phone */}
           {step === 'input' && (
             <View style={styles.bodyContent}>
-              <Text style={styles.fieldLabel}>Mobile Number (Pakistan)</Text>
-              <View style={styles.phoneInputRow}>
-                <View style={styles.flagBox}>
+              <Text style={[styles.fieldLabel, { color: colors.text }]}>Mobile Number (Pakistan)</Text>
+              <View style={[styles.phoneInputRow, { backgroundColor: colors.inputBackground, borderColor: colors.inputBorder }]}>
+                <View style={[styles.flagBox, { backgroundColor: colors.background, borderRightColor: colors.border }]}>
                   <Text style={styles.flagText}>🇵🇰</Text>
-                  <Text style={styles.countryCode}>+92</Text>
+                  <Text style={[styles.countryCode, { color: colors.text }]}>+92</Text>
                 </View>
                 <TextInput
-                  style={styles.phoneTextInput}
+                  style={[styles.phoneTextInput, { color: colors.text }]}
                   placeholder="300 1234567"
-                  placeholderTextColor={Colors.textMuted}
+                  placeholderTextColor={colors.textMuted}
                   value={phoneNumber}
                   onChangeText={(text) => {
                     setPhoneNumber(text);
@@ -197,13 +201,13 @@ export function PhoneVerificationModal({
                 />
               </View>
 
-              <Text style={styles.freeNoticeText}>
+              <Text style={[styles.freeNoticeText, { color: greenAccent }]}>
                 📱 Free SMS OTP — sent via your connected SMS gateway.
               </Text>
 
               {/* Primary: SMS */}
               <TouchableOpacity
-                style={[styles.primaryBtn, loading && styles.btnDisabled]}
+                style={[styles.primaryBtn, { backgroundColor: colors.primary }, loading && styles.btnDisabled]}
                 onPress={() => handleSendCode('sms')}
                 disabled={loading}
               >
@@ -219,18 +223,22 @@ export function PhoneVerificationModal({
 
               {/* Alternative: WhatsApp */}
               <View style={styles.channelDivider}>
-                <View style={styles.dividerLine} />
-                <Text style={styles.dividerText}>OR</Text>
-                <View style={styles.dividerLine} />
+                <View style={[styles.dividerLine, { backgroundColor: colors.divider }]} />
+                <Text style={[styles.dividerText, { color: colors.textMuted }]}>OR</Text>
+                <View style={[styles.dividerLine, { backgroundColor: colors.divider }]} />
               </View>
 
               <TouchableOpacity
-                style={[styles.whatsappBtn, loading && styles.btnDisabled]}
+                style={[
+                  styles.whatsappBtn,
+                  { backgroundColor: colors.successLight, borderColor: colors.success },
+                  loading && styles.btnDisabled,
+                ]}
                 onPress={() => handleSendCode('whatsapp')}
                 disabled={loading}
               >
-                <Ionicons name="logo-whatsapp" size={18} color="#15803D" />
-                <Text style={styles.whatsappBtnText}>Verify via WhatsApp</Text>
+                <Ionicons name="logo-whatsapp" size={18} color={greenAccent} />
+                <Text style={[styles.whatsappBtnText, { color: greenAccent }]}>Verify via WhatsApp</Text>
               </TouchableOpacity>
             </View>
           )}
@@ -239,24 +247,27 @@ export function PhoneVerificationModal({
           {step === 'otp' && (
             <View style={styles.bodyContent}>
               {/* Sent confirmation banner */}
-              <View style={styles.sentBanner}>
+              <View style={[styles.sentBanner, { backgroundColor: colors.successLight, borderColor: colors.success }]}>
                 <Ionicons
                   name={sentChannel === 'whatsapp' ? 'logo-whatsapp' : 'chatbubble-ellipses'}
                   size={16}
-                  color={sentChannel === 'whatsapp' ? '#15803D' : Colors.primary}
+                  color={sentChannel === 'whatsapp' ? greenAccent : colors.primary}
                 />
-                <Text style={styles.sentBannerText}>
+                <Text style={[styles.sentBannerText, { color: greenAccent }]}>
                   {sentChannel === 'whatsapp'
                     ? 'WhatsApp opened — enter the OTP code sent there'
                     : `OTP sent to ${phoneNumber}`}
                 </Text>
               </View>
 
-              <Text style={styles.fieldLabel}>Enter 6-Digit Code</Text>
+              <Text style={[styles.fieldLabel, { color: colors.text }]}>Enter 6-Digit Code</Text>
               <TextInput
-                style={styles.otpInput}
+                style={[
+                  styles.otpInput,
+                  { backgroundColor: colors.inputBackground, borderColor: colors.primary, color: colors.text },
+                ]}
                 placeholder="• • • • • •"
-                placeholderTextColor={Colors.textMuted}
+                placeholderTextColor={colors.textMuted}
                 value={otpCode}
                 onChangeText={(t) => {
                   setOtpCode(t);
@@ -276,12 +287,12 @@ export function PhoneVerificationModal({
                   }}
                   style={styles.editPhoneLink}
                 >
-                  <Ionicons name="pencil" size={12} color={Colors.textSecondary} />
-                  <Text style={styles.editPhoneText}>Change Number</Text>
+                  <Ionicons name="pencil" size={12} color={colors.textSecondary} />
+                  <Text style={[styles.editPhoneText, { color: colors.textSecondary }]}>Change Number</Text>
                 </TouchableOpacity>
 
                 {countdown > 0 ? (
-                  <Text style={styles.resendTimerText}>
+                  <Text style={[styles.resendTimerText, { color: colors.textSecondary }]}>
                     Resend in <Text style={{ fontWeight: '700' }}>{countdown}s</Text>
                   </Text>
                 ) : (
@@ -289,7 +300,7 @@ export function PhoneVerificationModal({
                     onPress={() => handleSendCode(sentChannel)}
                     disabled={loading}
                   >
-                    <Text style={styles.resendActiveText}>Resend OTP</Text>
+                    <Text style={[styles.resendActiveText, { color: colors.primary }]}>Resend OTP</Text>
                   </TouchableOpacity>
                 )}
               </View>
@@ -297,6 +308,7 @@ export function PhoneVerificationModal({
               <TouchableOpacity
                 style={[
                   styles.primaryBtn,
+                  { backgroundColor: colors.primary },
                   (!otpCode.trim() || loading) && styles.btnDisabled,
                 ]}
                 onPress={handleVerifyCode}
@@ -317,16 +329,16 @@ export function PhoneVerificationModal({
           {/* STEP 3: Success State */}
           {step === 'success' && (
             <View style={styles.successContainer}>
-              <View style={styles.successIconBox}>
+              <View style={[styles.successIconBox, { backgroundColor: colors.success }]}>
                 <Ionicons name="checkmark" size={36} color="#FFFFFF" />
               </View>
-              <Text style={styles.successTitle}>Phone Verified!</Text>
-              <Text style={styles.successSubtitle}>
+              <Text style={[styles.successTitle, { color: colors.text }]}>Phone Verified!</Text>
+              <Text style={[styles.successSubtitle, { color: colors.textSecondary }]}>
                 {successMsg || 'Your phone number has been successfully verified.'}
               </Text>
-              <View style={styles.verifiedBadgeRow}>
-                <Ionicons name="shield-checkmark" size={16} color="#15803D" />
-                <Text style={styles.verifiedPhoneText}>{phoneNumber}</Text>
+              <View style={[styles.verifiedBadgeRow, { backgroundColor: colors.successLight }]}>
+                <Ionicons name="shield-checkmark" size={16} color={greenAccent} />
+                <Text style={[styles.verifiedPhoneText, { color: greenAccent }]}>{phoneNumber}</Text>
               </View>
             </View>
           )}
@@ -339,7 +351,6 @@ export function PhoneVerificationModal({
 const styles = StyleSheet.create({
   modalOverlay: {
     flex: 1,
-    backgroundColor: 'rgba(15, 23, 42, 0.6)',
     justifyContent: 'center',
     alignItems: 'center',
     padding: Spacing.md,
@@ -347,7 +358,6 @@ const styles = StyleSheet.create({
   modalCard: {
     width: '100%',
     maxWidth: 420,
-    backgroundColor: '#FFFFFF',
     borderRadius: BorderRadius.xl,
     padding: Spacing.lg,
   },
@@ -366,30 +376,25 @@ const styles = StyleSheet.create({
     width: 28,
     height: 28,
     borderRadius: BorderRadius.full,
-    backgroundColor: Colors.primary,
     alignItems: 'center',
     justifyContent: 'center',
   },
   modalTitle: {
     fontSize: 17,
     fontWeight: '800',
-    color: Colors.text,
   },
   closeBtn: {
     padding: 4,
     borderRadius: BorderRadius.full,
-    backgroundColor: Colors.background,
   },
   modalDescription: {
     fontSize: 12,
-    color: Colors.textSecondary,
     lineHeight: 17,
     marginBottom: Spacing.md,
   },
   errorBanner: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: Colors.dangerLight,
     padding: 10,
     borderRadius: BorderRadius.md,
     marginBottom: Spacing.md,
@@ -397,7 +402,6 @@ const styles = StyleSheet.create({
   },
   errorBannerText: {
     fontSize: 12,
-    color: Colors.danger,
     flex: 1,
     fontWeight: '600',
   },
@@ -407,7 +411,6 @@ const styles = StyleSheet.create({
   fieldLabel: {
     fontSize: 12,
     fontWeight: '700',
-    color: Colors.text,
     marginBottom: 6,
     textTransform: 'uppercase',
     letterSpacing: 0.5,
@@ -415,9 +418,7 @@ const styles = StyleSheet.create({
   phoneInputRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: Colors.background,
     borderWidth: 1,
-    borderColor: Colors.border,
     borderRadius: BorderRadius.md,
     overflow: 'hidden',
     height: 48,
@@ -427,10 +428,8 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     paddingHorizontal: 12,
-    backgroundColor: '#F1F5F9',
     height: '100%',
     borderRightWidth: 1,
-    borderRightColor: Colors.border,
     gap: 6,
   },
   flagText: {
@@ -439,23 +438,19 @@ const styles = StyleSheet.create({
   countryCode: {
     fontSize: 14,
     fontWeight: '700',
-    color: Colors.text,
   },
   phoneTextInput: {
     flex: 1,
     paddingHorizontal: 12,
     fontSize: 15,
-    color: Colors.text,
     fontWeight: '600',
   },
   freeNoticeText: {
     fontSize: 11,
-    color: '#15803D',
     fontWeight: '600',
     marginBottom: Spacing.md,
   },
   primaryBtn: {
-    backgroundColor: Colors.primary,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
@@ -481,12 +476,10 @@ const styles = StyleSheet.create({
   dividerLine: {
     flex: 1,
     height: 1,
-    backgroundColor: Colors.divider,
   },
   dividerText: {
     fontSize: 10,
     fontWeight: '700',
-    color: Colors.textMuted,
     letterSpacing: 0.5,
   },
   whatsappBtn: {
@@ -496,14 +489,11 @@ const styles = StyleSheet.create({
     gap: 6,
     paddingVertical: 10,
     borderRadius: BorderRadius.md,
-    backgroundColor: '#DCFCE7',
     borderWidth: 1,
-    borderColor: '#BBF7D0',
   },
   whatsappBtnText: {
     fontSize: 13,
     fontWeight: '700',
-    color: '#15803D',
   },
 
   // Sent confirmation banner
@@ -511,9 +501,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
-    backgroundColor: '#F0FDF4',
     borderWidth: 1,
-    borderColor: '#BBF7D0',
     borderRadius: BorderRadius.md,
     padding: Spacing.sm,
     marginBottom: Spacing.md,
@@ -521,22 +509,18 @@ const styles = StyleSheet.create({
   sentBannerText: {
     fontSize: 12,
     fontWeight: '600',
-    color: '#15803D',
     flex: 1,
   },
 
   // OTP input
   otpInput: {
-    backgroundColor: Colors.background,
     borderWidth: 1.5,
-    borderColor: Colors.primary,
     borderRadius: BorderRadius.md,
     height: 52,
     fontSize: 22,
     fontWeight: '800',
     textAlign: 'center',
     letterSpacing: 12,
-    color: Colors.text,
     marginBottom: Spacing.sm,
   },
   resendRow: {
@@ -552,16 +536,13 @@ const styles = StyleSheet.create({
   },
   editPhoneText: {
     fontSize: 12,
-    color: Colors.textSecondary,
     fontWeight: '500',
   },
   resendTimerText: {
     fontSize: 12,
-    color: Colors.textSecondary,
   },
   resendActiveText: {
     fontSize: 12,
-    color: Colors.primary,
     fontWeight: '700',
   },
 
@@ -574,7 +555,6 @@ const styles = StyleSheet.create({
     width: 64,
     height: 64,
     borderRadius: 32,
-    backgroundColor: Colors.success,
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: Spacing.md,
@@ -582,11 +562,9 @@ const styles = StyleSheet.create({
   successTitle: {
     fontSize: 20,
     fontWeight: '800',
-    color: Colors.text,
   },
   successSubtitle: {
     fontSize: 13,
-    color: Colors.textSecondary,
     textAlign: 'center',
     marginTop: 4,
     marginBottom: Spacing.md,
@@ -595,7 +573,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    backgroundColor: '#DCFCE7',
     paddingHorizontal: 12,
     paddingVertical: 6,
     borderRadius: BorderRadius.full,
@@ -603,6 +580,5 @@ const styles = StyleSheet.create({
   verifiedPhoneText: {
     fontSize: 13,
     fontWeight: '700',
-    color: '#15803D',
   },
 });

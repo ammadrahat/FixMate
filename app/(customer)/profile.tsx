@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import {
   StyleSheet,
   Text,
@@ -15,7 +15,8 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
-import { Colors, Spacing, BorderRadius, Shadows } from '@/constants/Theme';
+import { Spacing, BorderRadius, Shadows, ColorsType } from '@/constants/Theme';
+import { useTheme } from '@/context/ThemeContext';
 import { Header } from '@/components/Header';
 import { Button } from '@/components/Button';
 import { DropdownSelect } from '@/components/DropdownSelect';
@@ -29,6 +30,8 @@ import {
 import { useAuth } from '@/context/AuthContext';
 
 export default function CustomerProfileScreen() {
+  const { colors, isDark } = useTheme();
+  const styles = useMemo(() => createStyles(colors, isDark), [colors, isDark]);
   const router = useRouter();
   const { profile, logout, isMockMode, isPhoneVerified, setPhoneVerified, updateAddress } = useAuth();
   const [phoneModalVisible, setPhoneModalVisible] = useState(false);
@@ -128,7 +131,7 @@ export default function CustomerProfileScreen() {
             <Text style={styles.userName}>{profile?.full_name || 'Customer'}</Text>
             <Text style={styles.userEmail}>{profile?.email || 'customer@fixmate.com'}</Text>
             <View style={styles.roleTag}>
-              <Ionicons name="shield-checkmark" size={12} color="#15803D" />
+              <Ionicons name="shield-checkmark" size={12} color={isDark ? '#6EE7B7' : '#15803D'} />
               <Text style={styles.roleTagText}>Verified Customer</Text>
             </View>
           </View>
@@ -139,13 +142,13 @@ export default function CustomerProfileScreen() {
           <Text style={styles.sectionHeader}>Contact Information</Text>
 
           <View style={styles.infoRow}>
-            <Ionicons name="call-outline" size={18} color={Colors.textSecondary} />
+            <Ionicons name="call-outline" size={18} color={colors.textSecondary} />
             <View style={styles.infoCol}>
               <View style={styles.phoneLabelRow}>
                 <Text style={styles.infoLabel}>Phone Number</Text>
                 {isPhoneVerified || profile?.is_phone_verified ? (
                   <View style={styles.verifiedTag}>
-                    <Ionicons name="shield-checkmark" size={11} color="#15803D" />
+                    <Ionicons name="shield-checkmark" size={11} color={isDark ? '#6EE7B7' : '#15803D'} />
                     <Text style={styles.verifiedTagText}>Verified</Text>
                   </View>
                 ) : (
@@ -154,7 +157,7 @@ export default function CustomerProfileScreen() {
                     onPress={() => setPhoneModalVisible(true)}
                     activeOpacity={0.7}
                   >
-                    <Ionicons name="shield-outline" size={11} color={Colors.primary} />
+                    <Ionicons name="shield-outline" size={11} color={colors.primary} />
                     <Text style={styles.verifyBtnText}>Verify Free</Text>
                   </TouchableOpacity>
                 )}
@@ -169,7 +172,7 @@ export default function CustomerProfileScreen() {
             onPress={handleOpenAddressModal}
             activeOpacity={0.7}
           >
-            <Ionicons name="location-outline" size={18} color={Colors.textSecondary} />
+            <Ionicons name="location-outline" size={18} color={colors.textSecondary} />
             <View style={styles.infoCol}>
               <View style={styles.phoneLabelRow}>
                 <Text style={styles.infoLabel}>Primary Address</Text>
@@ -182,7 +185,7 @@ export default function CustomerProfileScreen() {
               <Text
                 style={[
                   styles.infoVal,
-                  !profile?.address && { color: Colors.textMuted, fontStyle: 'italic' },
+                  !profile?.address && { color: colors.textMuted, fontStyle: 'italic' },
                 ]}
               >
                 {profile?.address
@@ -190,7 +193,7 @@ export default function CustomerProfileScreen() {
                   : 'No address set — Tap to set your location'}
               </Text>
             </View>
-            <Ionicons name="chevron-forward" size={16} color={Colors.textMuted} />
+            <Ionicons name="chevron-forward" size={16} color={colors.textMuted} />
           </TouchableOpacity>
         </View>
 
@@ -203,7 +206,7 @@ export default function CustomerProfileScreen() {
             onPress={handleOpenAddressModal}
             activeOpacity={0.7}
           >
-            <Ionicons name="map-outline" size={20} color={Colors.primary} />
+            <Ionicons name="map-outline" size={20} color={colors.primary} />
             <View style={{ flex: 1, marginLeft: Spacing.sm }}>
               <Text style={styles.menuRowText}>Saved Addresses & Locations</Text>
               <Text style={styles.menuRowSubtext}>
@@ -212,25 +215,25 @@ export default function CustomerProfileScreen() {
                   : 'Manage your home & workplace addresses'}
               </Text>
             </View>
-            <Ionicons name="chevron-forward" size={18} color={Colors.textMuted} />
+            <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
           </TouchableOpacity>
 
           <TouchableOpacity
             style={styles.menuRow}
             onPress={() => Alert.alert('Customer Helpline', 'FixMate 24/7 Helpline: 042-111-FIXMATE\nEmail: support@fixmate.pk')}
           >
-            <Ionicons name="headset-outline" size={20} color={Colors.accent} />
+            <Ionicons name="headset-outline" size={20} color={colors.accent} />
             <Text style={styles.menuRowText}>Customer Support & FAQ</Text>
-            <Ionicons name="chevron-forward" size={18} color={Colors.textMuted} />
+            <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
           </TouchableOpacity>
 
           <TouchableOpacity
             style={styles.menuRow}
             onPress={() => Alert.alert('Privacy Policy', 'FixMate guarantees user privacy and data protection.')}
           >
-            <Ionicons name="shield-outline" size={20} color={Colors.success} />
+            <Ionicons name="shield-outline" size={20} color={colors.success} />
             <Text style={styles.menuRowText}>Terms & Privacy Policy</Text>
-            <Ionicons name="chevron-forward" size={18} color={Colors.textMuted} />
+            <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
           </TouchableOpacity>
         </View>
 
@@ -282,7 +285,7 @@ export default function CustomerProfileScreen() {
           <View style={[styles.modalCard, Shadows.card]}>
             <View style={styles.modalHeader}>
               <View style={styles.modalIconBox}>
-                <Ionicons name="location" size={24} color={Colors.primary} />
+                <Ionicons name="location" size={24} color={colors.primary} />
               </View>
               <Text style={styles.modalTitle}>Set Primary Address</Text>
               <Text style={styles.modalSubtitle}>
@@ -292,7 +295,7 @@ export default function CustomerProfileScreen() {
 
             {Boolean(addressError) && (
               <View style={styles.modalErrorBox}>
-                <Ionicons name="alert-circle" size={16} color={Colors.danger} />
+                <Ionicons name="alert-circle" size={16} color={colors.danger} />
                 <Text style={styles.modalErrorText}>{addressError}</Text>
               </View>
             )}
@@ -325,7 +328,7 @@ export default function CustomerProfileScreen() {
               <TextInput
                 style={styles.addressInput}
                 placeholder="e.g. House # 14, Street 6, Sector G-11/3"
-                placeholderTextColor={Colors.textMuted}
+                placeholderTextColor={colors.textMuted}
                 value={editAddress}
                 onChangeText={(t) => {
                   setEditAddress(t);
@@ -361,265 +364,268 @@ export default function CustomerProfileScreen() {
 }
 
 
-const styles = StyleSheet.create({
-  safeArea: {
-    flex: 1,
-    backgroundColor: '#FFFFFF',
-  },
-  container: {
-    padding: Spacing.md,
-    paddingBottom: Spacing.xl,
-  },
-  profileCard: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: BorderRadius.lg,
-    padding: Spacing.lg,
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginBottom: Spacing.md,
-    borderWidth: 1,
-    borderColor: Colors.border,
-  },
-  avatarCircle: {
-    width: 60,
-    height: 60,
-    borderRadius: 30,
-    backgroundColor: Colors.primary,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginRight: Spacing.md,
-    overflow: 'hidden',
-  },
-  avatarImage: {
-    width: 60,
-    height: 60,
-    borderRadius: 30,
-  },
-  avatarInitials: {
-    fontSize: 22,
-    fontWeight: '800',
-    color: '#FFFFFF',
-  },
-  profileInfo: {
-    flex: 1,
-  },
-  userName: {
-    fontSize: 18,
-    fontWeight: '800',
-    color: Colors.text,
-  },
-  userEmail: {
-    fontSize: 13,
-    color: Colors.textSecondary,
-    marginTop: 2,
-  },
-  roleTag: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#DCFCE7',
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: BorderRadius.full,
-    alignSelf: 'flex-start',
-    marginTop: 6,
-    gap: 4,
-  },
-  roleTagText: {
-    fontSize: 11,
-    fontWeight: '700',
-    color: '#15803D',
-  },
-  sectionCard: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: BorderRadius.lg,
-    padding: Spacing.md,
-    marginBottom: Spacing.md,
-    borderWidth: 1,
-    borderColor: Colors.border,
-  },
-  sectionHeader: {
-    fontSize: 14,
-    fontWeight: '700',
-    color: Colors.text,
-    marginBottom: Spacing.md,
-    textTransform: 'uppercase',
-    letterSpacing: 0.5,
-  },
-  infoRow: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    marginBottom: Spacing.sm,
-    gap: 12,
-  },
-  infoCol: {
-    flex: 1,
-  },
-  infoLabel: {
-    fontSize: 11,
-    color: Colors.textSecondary,
-    fontWeight: '500',
-  },
-  infoVal: {
-    fontSize: 14,
-    color: Colors.text,
-    fontWeight: '600',
-    marginTop: 1,
-  },
-  menuRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingVertical: 12,
-    borderBottomWidth: 1,
-    borderBottomColor: Colors.divider,
-    gap: 12,
-  },
-  menuRowText: {
-    flex: 1,
-    fontSize: 14,
-    fontWeight: '600',
-    color: Colors.text,
-  },
-  systemBox: {
-    alignItems: 'center',
-    marginVertical: Spacing.md,
-  },
-  systemText: {
-    fontSize: 12,
-    fontWeight: '600',
-    color: Colors.textSecondary,
-  },
-  systemSubtext: {
-    fontSize: 11,
-    color: Colors.textMuted,
-    marginTop: 2,
-  },
-  logoutBtn: {
-    marginTop: Spacing.sm,
-  },
-  phoneLabelRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 2,
-  },
-  verifiedTag: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 3,
-    backgroundColor: '#DCFCE7',
-    paddingHorizontal: 7,
-    paddingVertical: 1,
-    borderRadius: BorderRadius.full,
-  },
-  verifiedTagText: {
-    fontSize: 10,
-    fontWeight: '700',
-    color: '#15803D',
-  },
-  verifyBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 3,
-    backgroundColor: '#EFF6FF',
-    paddingHorizontal: 8,
-    paddingVertical: 1,
-    borderRadius: BorderRadius.full,
-    borderWidth: 1,
-    borderColor: '#BFDBFE',
-  },
-  verifyBtnText: {
-    fontSize: 10,
-    fontWeight: '700',
-    color: Colors.primary,
-  },
-  editAddressActionText: {
-    fontSize: 12,
-    fontWeight: '700',
-    color: Colors.primary,
-  },
-  menuRowSubtext: {
-    fontSize: 11,
-    color: Colors.textMuted,
-    marginTop: 2,
-  },
-  modalOverlay: {
-    flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.5)',
-    justifyContent: 'center',
-    alignItems: 'center',
-    padding: Spacing.lg,
-  },
-  modalCard: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: BorderRadius.lg,
-    padding: Spacing.xl,
-    width: '100%',
-    maxWidth: 420,
-  },
-  modalHeader: {
-    alignItems: 'center',
-    marginBottom: Spacing.md,
-  },
-  modalIconBox: {
-    width: 50,
-    height: 50,
-    borderRadius: 25,
-    backgroundColor: '#EEF2FF',
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: Spacing.sm,
-  },
-  modalTitle: {
-    fontSize: 18,
-    fontWeight: '800',
-    color: Colors.text,
-  },
-  modalSubtitle: {
-    fontSize: 12,
-    color: Colors.textSecondary,
-    textAlign: 'center',
-    marginTop: 4,
-    lineHeight: 16,
-  },
-  modalErrorBox: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    backgroundColor: Colors.dangerLight,
-    padding: Spacing.sm,
-    borderRadius: BorderRadius.sm,
-    marginBottom: Spacing.sm,
-  },
-  modalErrorText: {
-    fontSize: 12,
-    color: Colors.danger,
-    flex: 1,
-  },
-  formGroup: {
-    marginBottom: Spacing.md,
-  },
-  inputLabel: {
-    fontSize: 12,
-    fontWeight: '700',
-    color: Colors.text,
-    marginBottom: 6,
-    textTransform: 'uppercase',
-  },
-  addressInput: {
-    backgroundColor: Colors.background,
-    borderWidth: 1,
-    borderColor: Colors.border,
-    borderRadius: BorderRadius.md,
-    padding: Spacing.md,
-    fontSize: 14,
-    color: Colors.text,
-    minHeight: 80,
-    textAlignVertical: 'top',
-  },
-  modalBtnRow: {
-    flexDirection: 'row',
-    gap: 10,
-    marginTop: Spacing.sm,
-  },
-});
+const createStyles = (colors: ColorsType, isDark: boolean) =>
+  StyleSheet.create({
+    safeArea: {
+      flex: 1,
+      backgroundColor: colors.background,
+    },
+    container: {
+      padding: Spacing.md,
+      paddingBottom: Spacing.xl,
+    },
+    profileCard: {
+      backgroundColor: colors.surface,
+      borderRadius: BorderRadius.lg,
+      padding: Spacing.lg,
+      flexDirection: 'row',
+      alignItems: 'center',
+      marginBottom: Spacing.md,
+      borderWidth: 1,
+      borderColor: colors.border,
+    },
+    avatarCircle: {
+      width: 60,
+      height: 60,
+      borderRadius: 30,
+      backgroundColor: colors.primary,
+      alignItems: 'center',
+      justifyContent: 'center',
+      marginRight: Spacing.md,
+      overflow: 'hidden',
+    },
+    avatarImage: {
+      width: 60,
+      height: 60,
+      borderRadius: 30,
+    },
+    avatarInitials: {
+      fontSize: 22,
+      fontWeight: '800',
+      color: '#FFFFFF',
+    },
+    profileInfo: {
+      flex: 1,
+    },
+    userName: {
+      fontSize: 18,
+      fontWeight: '800',
+      color: colors.text,
+    },
+    userEmail: {
+      fontSize: 13,
+      color: colors.textSecondary,
+      marginTop: 2,
+    },
+    roleTag: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      backgroundColor: colors.successLight,
+      paddingHorizontal: 8,
+      paddingVertical: 3,
+      borderRadius: BorderRadius.full,
+      alignSelf: 'flex-start',
+      marginTop: 6,
+      gap: 4,
+    },
+    roleTagText: {
+      fontSize: 11,
+      fontWeight: '700',
+      color: isDark ? '#6EE7B7' : '#15803D',
+    },
+    sectionCard: {
+      backgroundColor: colors.surface,
+      borderRadius: BorderRadius.lg,
+      padding: Spacing.md,
+      marginBottom: Spacing.md,
+      borderWidth: 1,
+      borderColor: colors.border,
+    },
+    sectionHeader: {
+      fontSize: 14,
+      fontWeight: '700',
+      color: colors.text,
+      marginBottom: Spacing.md,
+      textTransform: 'uppercase',
+      letterSpacing: 0.5,
+    },
+    infoRow: {
+      flexDirection: 'row',
+      alignItems: 'flex-start',
+      marginBottom: Spacing.sm,
+      gap: 12,
+    },
+    infoCol: {
+      flex: 1,
+    },
+    infoLabel: {
+      fontSize: 11,
+      color: colors.textSecondary,
+      fontWeight: '500',
+    },
+    infoVal: {
+      fontSize: 14,
+      color: colors.text,
+      fontWeight: '600',
+      marginTop: 1,
+    },
+    menuRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      paddingVertical: 12,
+      borderBottomWidth: 1,
+      borderBottomColor: colors.divider,
+      gap: 12,
+    },
+    menuRowText: {
+      flex: 1,
+      fontSize: 14,
+      fontWeight: '600',
+      color: colors.text,
+    },
+    systemBox: {
+      alignItems: 'center',
+      marginVertical: Spacing.md,
+    },
+    systemText: {
+      fontSize: 12,
+      fontWeight: '600',
+      color: colors.textSecondary,
+    },
+    systemSubtext: {
+      fontSize: 11,
+      color: colors.textMuted,
+      marginTop: 2,
+    },
+    logoutBtn: {
+      marginTop: Spacing.sm,
+    },
+    phoneLabelRow: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      alignItems: 'center',
+      marginBottom: 2,
+    },
+    verifiedTag: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 3,
+      backgroundColor: colors.successLight,
+      paddingHorizontal: 7,
+      paddingVertical: 1,
+      borderRadius: BorderRadius.full,
+    },
+    verifiedTagText: {
+      fontSize: 10,
+      fontWeight: '700',
+      color: isDark ? '#6EE7B7' : '#15803D',
+    },
+    verifyBtn: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 3,
+      backgroundColor: colors.accentLight,
+      paddingHorizontal: 8,
+      paddingVertical: 1,
+      borderRadius: BorderRadius.full,
+      borderWidth: 1,
+      borderColor: colors.primary,
+    },
+    verifyBtnText: {
+      fontSize: 10,
+      fontWeight: '700',
+      color: isDark ? '#E0F2FE' : colors.primary,
+    },
+    editAddressActionText: {
+      fontSize: 12,
+      fontWeight: '700',
+      color: colors.primary,
+    },
+    menuRowSubtext: {
+      fontSize: 11,
+      color: colors.textMuted,
+      marginTop: 2,
+    },
+    modalOverlay: {
+      flex: 1,
+      backgroundColor: colors.modalBackdrop,
+      justifyContent: 'center',
+      alignItems: 'center',
+      padding: Spacing.lg,
+    },
+    modalCard: {
+      backgroundColor: colors.surface,
+      borderRadius: BorderRadius.lg,
+      padding: Spacing.xl,
+      width: '100%',
+      maxWidth: 420,
+      borderWidth: 1,
+      borderColor: colors.border,
+    },
+    modalHeader: {
+      alignItems: 'center',
+      marginBottom: Spacing.md,
+    },
+    modalIconBox: {
+      width: 50,
+      height: 50,
+      borderRadius: 25,
+      backgroundColor: colors.accentLight,
+      alignItems: 'center',
+      justifyContent: 'center',
+      marginBottom: Spacing.sm,
+    },
+    modalTitle: {
+      fontSize: 18,
+      fontWeight: '800',
+      color: colors.text,
+    },
+    modalSubtitle: {
+      fontSize: 12,
+      color: colors.textSecondary,
+      textAlign: 'center',
+      marginTop: 4,
+      lineHeight: 16,
+    },
+    modalErrorBox: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 6,
+      backgroundColor: colors.dangerLight,
+      padding: Spacing.sm,
+      borderRadius: BorderRadius.sm,
+      marginBottom: Spacing.sm,
+    },
+    modalErrorText: {
+      fontSize: 12,
+      color: isDark ? '#FCA5A5' : colors.danger,
+      flex: 1,
+    },
+    formGroup: {
+      marginBottom: Spacing.md,
+    },
+    inputLabel: {
+      fontSize: 12,
+      fontWeight: '700',
+      color: colors.text,
+      marginBottom: 6,
+      textTransform: 'uppercase',
+    },
+    addressInput: {
+      backgroundColor: colors.inputBackground,
+      borderWidth: 1,
+      borderColor: colors.inputBorder,
+      borderRadius: BorderRadius.md,
+      padding: Spacing.md,
+      fontSize: 14,
+      color: colors.text,
+      minHeight: 80,
+      textAlignVertical: 'top',
+    },
+    modalBtnRow: {
+      flexDirection: 'row',
+      gap: 10,
+      marginTop: Spacing.sm,
+    },
+  });
 

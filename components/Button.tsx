@@ -7,7 +7,8 @@ import {
   TouchableOpacityProps,
   View,
 } from 'react-native';
-import { Colors, BorderRadius, Spacing } from '@/constants/Theme';
+import { BorderRadius, Spacing } from '@/constants/Theme';
+import { useTheme } from '@/context/ThemeContext';
 
 interface ButtonProps extends TouchableOpacityProps {
   title: string;
@@ -27,22 +28,23 @@ export function Button({
   disabled,
   ...props
 }: ButtonProps) {
+  const { colors } = useTheme();
   const isOutline = variant === 'outline';
   const isSecondary = variant === 'secondary';
   const isDanger = variant === 'danger';
 
   const getBackgroundColor = () => {
-    if (disabled) return '#CBD5E1';
+    if (disabled) return colors.border;
     if (isOutline) return 'transparent';
-    if (isSecondary) return Colors.accentLight;
-    if (isDanger) return Colors.danger;
-    return Colors.primary;
+    if (isSecondary) return colors.accentLight;
+    if (isDanger) return colors.danger;
+    return colors.primary;
   };
 
   const getTextColor = () => {
-    if (disabled) return '#94A3B8';
-    if (isOutline) return Colors.primary;
-    if (isSecondary) return Colors.accent;
+    if (disabled) return colors.textMuted;
+    if (isOutline) return colors.primary;
+    if (isSecondary) return colors.accent;
     return '#FFFFFF';
   };
 
@@ -66,7 +68,7 @@ export function Button({
         getPadding(),
         {
           backgroundColor: getBackgroundColor(),
-          borderColor: isOutline ? Colors.primary : 'transparent',
+          borderColor: isOutline ? colors.primary : 'transparent',
           borderWidth: isOutline ? 1.5 : 0,
         },
         style,

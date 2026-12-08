@@ -1,11 +1,16 @@
+import { useMemo } from 'react';
 import { StatusBar } from 'expo-status-bar';
-import { Platform, StyleSheet, Text, View, ScrollView } from 'react-native';
+import { StyleSheet, Text, View, ScrollView } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { Colors, Spacing, BorderRadius } from '@/constants/Theme';
+import { Spacing, BorderRadius, ColorsType } from '@/constants/Theme';
+import { useTheme } from '@/context/ThemeContext';
 
 export default function ModalScreen() {
+  const { colors, isDark } = useTheme();
+  const styles = useMemo(() => createStyles(colors), [colors]);
+
   return (
-    <ScrollView contentContainerStyle={styles.container}>
+    <ScrollView style={{ backgroundColor: colors.background }} contentContainerStyle={styles.container}>
       <View style={styles.iconCircle}>
         <Ionicons name="construct" size={36} color="#FFFFFF" />
       </View>
@@ -33,63 +38,64 @@ export default function ModalScreen() {
         </Text>
       </View>
 
-      <StatusBar style={Platform.OS === 'ios' ? 'light' : 'auto'} />
+      <StatusBar style={isDark ? 'light' : 'dark'} />
     </ScrollView>
   );
 }
 
-const styles = StyleSheet.create({
-  container: {
-    padding: Spacing.xl,
-    alignItems: 'center',
-    backgroundColor: '#FFFFFF',
-    flexGrow: 1,
-  },
-  iconCircle: {
-    width: 64,
-    height: 64,
-    borderRadius: 32,
-    backgroundColor: Colors.primary,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: Spacing.md,
-  },
-  title: {
-    fontSize: 22,
-    fontWeight: '800',
-    color: Colors.text,
-  },
-  version: {
-    fontSize: 13,
-    color: Colors.textSecondary,
-    marginBottom: Spacing.md,
-  },
-  body: {
-    fontSize: 14,
-    color: Colors.textSecondary,
-    textAlign: 'center',
-    lineHeight: 20,
-    marginBottom: Spacing.lg,
-  },
-  infoCard: {
-    width: '100%',
-    backgroundColor: Colors.background,
-    borderRadius: BorderRadius.md,
-    padding: Spacing.md,
-    marginBottom: Spacing.md,
-    borderWidth: 1,
-    borderColor: Colors.border,
-  },
-  cardHeader: {
-    fontSize: 14,
-    fontWeight: '700',
-    color: Colors.primary,
-    marginBottom: 6,
-  },
-  cardText: {
-    fontSize: 13,
-    color: Colors.text,
-    lineHeight: 18,
-    marginVertical: 2,
-  },
-});
+const createStyles = (colors: ColorsType) =>
+  StyleSheet.create({
+    container: {
+      padding: Spacing.xl,
+      alignItems: 'center',
+      backgroundColor: colors.background,
+      flexGrow: 1,
+    },
+    iconCircle: {
+      width: 64,
+      height: 64,
+      borderRadius: 32,
+      backgroundColor: colors.primary,
+      alignItems: 'center',
+      justifyContent: 'center',
+      marginBottom: Spacing.md,
+    },
+    title: {
+      fontSize: 22,
+      fontWeight: '800',
+      color: colors.text,
+    },
+    version: {
+      fontSize: 13,
+      color: colors.textSecondary,
+      marginBottom: Spacing.md,
+    },
+    body: {
+      fontSize: 14,
+      color: colors.textSecondary,
+      textAlign: 'center',
+      lineHeight: 20,
+      marginBottom: Spacing.lg,
+    },
+    infoCard: {
+      width: '100%',
+      backgroundColor: colors.surface,
+      borderRadius: BorderRadius.md,
+      padding: Spacing.md,
+      marginBottom: Spacing.md,
+      borderWidth: 1,
+      borderColor: colors.border,
+    },
+    cardHeader: {
+      fontSize: 14,
+      fontWeight: '700',
+      color: colors.primary,
+      marginBottom: 6,
+    },
+    cardText: {
+      fontSize: 13,
+      color: colors.text,
+      lineHeight: 18,
+      marginVertical: 2,
+    },
+  });

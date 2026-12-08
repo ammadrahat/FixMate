@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import {
   StyleSheet,
   Text,
@@ -18,13 +18,16 @@ import { Ionicons } from '@expo/vector-icons';
 import { Header } from '@/components/Header';
 import { EmptyState } from '@/components/EmptyState';
 import { Button } from '@/components/Button';
-import { Colors, Spacing, BorderRadius, Shadows } from '@/constants/Theme';
+import { Spacing, BorderRadius, Shadows, ColorsType } from '@/constants/Theme';
+import { useTheme } from '@/context/ThemeContext';
 import { PREDEFINED_TRADES } from '@/constants/Categories';
 import { useAuth } from '@/context/AuthContext';
 import { useSyncedServices } from '@/context/SyncContext';
 import { ProviderService } from '@/types';
 
 export default function MyServicesScreen() {
+  const { colors, isDark } = useTheme();
+  const styles = useMemo(() => createStyles(colors, isDark), [colors, isDark]);
   const { user, profile, isRoot } = useAuth();
   const currentProviderId = user?.id || profile?.id || 'prov-1';
   const { providerServices, createService, toggleService, deleteService } = useSyncedServices(currentProviderId, isRoot);
@@ -97,7 +100,7 @@ export default function MyServicesScreen() {
 
     setIsSubmitting(true);
     try {
-      await createService({
+      const result = await createService({
         provider_id: currentProviderId,
         provider_name: profile?.full_name || 'FixMate Verified Pro',
         title: title.trim(),
@@ -108,7 +111,12 @@ export default function MyServicesScreen() {
       });
 
       handleCloseModal();
-      Alert.alert('Success', 'Your service ad has been created successfully.');
+      Alert.alert(
+        result?.isOffline ? 'Saved Offline' : 'Success',
+        result?.isOffline
+          ? 'Your service ad was saved locally and will automatically sync to Supabase once connected.'
+          : 'Your service ad has been saved to Supabase and is now live.'
+      );
     } catch (error: any) {
       Alert.alert('Error', error?.message || 'Failed to create service ad. Please try again.');
     } finally {
@@ -165,7 +173,7 @@ export default function MyServicesScreen() {
 
       {isRoot && (
         <View style={styles.rootAdminAlert}>
-          <Ionicons name="shield-checkmark" size={20} color="#7E22CE" />
+          <Ionicons name="shield-checkmark" size={20} color={isDark ? '#E9D5FF' : '#7E22CE'} />
           <View style={{ flex: 1 }}>
             <Text style={styles.rootAdminAlertTitle}>⚡ Root Administrator Mode Active</Text>
             <Text style={styles.rootAdminAlertSubtitle}>
@@ -211,12 +219,12 @@ export default function MyServicesScreen() {
               <View style={styles.cardHeader}>
                 <View style={styles.headerBadgesRow}>
                   <View style={styles.categoryBadge}>
-                    <Ionicons name="briefcase-outline" size={13} color={Colors.primary} />
+                    <Ionicons name="briefcase-outline" size={13} color={colors.primary} />
                     <Text style={styles.categoryBadgeText}>{service.category}</Text>
                   </View>
                   {isRoot && (
                     <View style={styles.rootOwnerPill}>
-                      <Ionicons name="person-circle-outline" size={13} color="#7E22CE" />
+                      <Ionicons name="person-circle-outline" size={13} color={isDark ? '#E9D5FF' : '#7E22CE'} />
                       <Text style={styles.rootOwnerText} numberOfLines={1}>
                         {service.provider_name || service.provider_id}
                       </Text>
@@ -228,7 +236,7 @@ export default function MyServicesScreen() {
                   <Text
                     style={[
                       styles.statusLabel,
-                      { color: service.is_active ? Colors.success : Colors.textMuted },
+                      { color: service.is_active ? colors.success : colors.textMuted },
                     ]}
                   >
                     {service.is_active ? 'Active' : 'Inactive'}
@@ -236,8 +244,8 @@ export default function MyServicesScreen() {
                   <Switch
                     value={service.is_active}
                     onValueChange={() => handleToggle(service)}
-                    trackColor={{ false: '#E2E8F0', true: Colors.successLight }}
-                    thumbColor={service.is_active ? Colors.success : '#94A3B8'}
+                    trackColor={{ false: colors.border, true: colors.successLight }}
+                    thumbColor={service.is_active ? colors.success : colors.textMuted}
                     style={styles.switch}
                   />
                 </View>
@@ -248,14 +256,14 @@ export default function MyServicesScreen() {
 
               <View style={styles.metaRow}>
                 <View style={styles.metaItem}>
-                  <Ionicons name="pricetag-outline" size={15} color={Colors.primary} />
+                  <Ionicons name="pricetag-outline" size={15} color={colors.primary} />
                   <Text style={styles.priceText}>
                     PKR {service.price ? service.price.toLocaleString() : '0'}
                   </Text>
                 </View>
 
                 <View style={styles.metaItem}>
-                  <Ionicons name="time-outline" size={15} color={Colors.textSecondary} />
+                  <Ionicons name="time-outline" size={15} color={colors.textSecondary} />
                   <Text style={styles.durationText}>{service.duration}</Text>
                 </View>
               </View>
@@ -272,12 +280,12 @@ export default function MyServicesScreen() {
                   <Ionicons
                     name={service.is_active ? 'pause-circle-outline' : 'play-circle-outline'}
                     size={16}
-                    color={service.is_active ? '#B45309' : Colors.success}
+                    color={service.is_active ? (isDark ? '#FCD34D' : '#B45309') : (isDark ? '#6EE7B7' : colors.success)}
                   />
                   <Text
                     style={[
                       styles.footerToggleBtnText,
-                      { color: service.is_active ? '#B45309' : Colors.success },
+                      { color: service.is_active ? (isDark ? '#FCD34D' : '#B45309') : (isDark ? '#6EE7B7' : colors.success) },
                     ]}
                   >
                     {service.is_active ? 'Pause Ad' : 'Activate Ad'}
@@ -292,7 +300,7 @@ export default function MyServicesScreen() {
                   <Ionicons
                     name="trash-outline"
                     size={16}
-                    color={isRoot ? '#7E22CE' : Colors.danger}
+                    color={isRoot ? (isDark ? '#E9D5FF' : '#7E22CE') : colors.danger}
                   />
                   <Text
                     style={[
@@ -331,7 +339,7 @@ export default function MyServicesScreen() {
                 style={styles.closeButton}
                 hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
               >
-                <Ionicons name="close" size={24} color={Colors.textSecondary} />
+                <Ionicons name="close" size={24} color={colors.textSecondary} />
               </TouchableOpacity>
             </View>
 
@@ -346,7 +354,7 @@ export default function MyServicesScreen() {
                 <TextInput
                   style={[styles.input, errors.title ? styles.inputError : null]}
                   placeholder="e.g. Complete Bathroom Plumbing Repair"
-                  placeholderTextColor={Colors.textMuted}
+                  placeholderTextColor={colors.textMuted}
                   value={title}
                   onChangeText={(val) => {
                     setTitle(val);
@@ -402,7 +410,7 @@ export default function MyServicesScreen() {
                     errors.description ? styles.inputError : null,
                   ]}
                   placeholder="Describe the service, what's included, and any equipment needed..."
-                  placeholderTextColor={Colors.textMuted}
+                  placeholderTextColor={colors.textMuted}
                   value={description}
                   onChangeText={(val) => {
                     setDescription(val);
@@ -426,7 +434,7 @@ export default function MyServicesScreen() {
                   <TextInput
                     style={styles.prefixedInput}
                     placeholder="e.g. 1500"
-                    placeholderTextColor={Colors.textMuted}
+                    placeholderTextColor={colors.textMuted}
                     value={price}
                     onChangeText={(val) => {
                       setPrice(val.replace(/[^0-9.]/g, ''));
@@ -444,7 +452,7 @@ export default function MyServicesScreen() {
                 <TextInput
                   style={[styles.input, errors.duration ? styles.inputError : null]}
                   placeholder="e.g. 1-2 hours, Same day, 30 mins"
-                  placeholderTextColor={Colors.textMuted}
+                  placeholderTextColor={colors.textMuted}
                   value={duration}
                   onChangeText={(val) => {
                     setDuration(val);
@@ -477,355 +485,356 @@ export default function MyServicesScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  safeArea: {
-    flex: 1,
-    backgroundColor: Colors.background,
-  },
-  topBar: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    paddingHorizontal: Spacing.md,
-    paddingVertical: Spacing.md,
-    backgroundColor: '#FFFFFF',
-    borderBottomWidth: 1,
-    borderBottomColor: Colors.border,
-  },
-  servicesCount: {
-    fontSize: 16,
-    fontWeight: '700',
-    color: Colors.text,
-  },
-  servicesSubtext: {
-    fontSize: 12,
-    color: Colors.textSecondary,
-    marginTop: 2,
-  },
-  rootAdminAlert: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#FAF5FF',
-    borderWidth: 1,
-    borderColor: '#E9D5FF',
-    padding: Spacing.md,
-    marginHorizontal: Spacing.md,
-    marginTop: Spacing.sm,
-    borderRadius: BorderRadius.md,
-    gap: 10,
-  },
-  rootAdminAlertTitle: {
-    fontSize: 13,
-    fontWeight: '800',
-    color: '#6B21A8',
-  },
-  rootAdminAlertSubtitle: {
-    fontSize: 11,
-    color: '#7E22CE',
-    marginTop: 2,
-    lineHeight: 15,
-  },
-  headerBadgesRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    flex: 1,
-  },
-  rootOwnerPill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#F3E8FF',
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: BorderRadius.full,
-    gap: 4,
-    maxWidth: 160,
-  },
-  rootOwnerText: {
-    fontSize: 10,
-    fontWeight: '700',
-    color: '#7E22CE',
-  },
-  addButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: Colors.primary,
-    paddingVertical: 9,
-    paddingHorizontal: 14,
-    borderRadius: BorderRadius.md,
-    gap: 6,
-    ...Shadows.card,
-  },
-  addButtonText: {
-    color: '#FFFFFF',
-    fontSize: 13,
-    fontWeight: '700',
-  },
-  scrollContent: {
-    padding: Spacing.md,
-    paddingBottom: Spacing.xxl,
-  },
-  card: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: BorderRadius.lg,
-    padding: Spacing.md,
-    marginBottom: Spacing.md,
-    borderWidth: 1,
-    borderColor: Colors.border,
-    ...Shadows.card,
-  },
-  cardHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: Spacing.sm,
-  },
-  categoryBadge: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: Colors.accentLight,
-    paddingHorizontal: 9,
-    paddingVertical: 4,
-    borderRadius: BorderRadius.sm,
-    gap: 4,
-  },
-  categoryBadgeText: {
-    fontSize: 12,
-    fontWeight: '600',
-    color: Colors.primary,
-  },
-  statusToggleContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-  },
-  statusLabel: {
-    fontSize: 12,
-    fontWeight: '600',
-  },
-  switch: {
-    transform: Platform.OS === 'ios' ? [{ scaleX: 0.8 }, { scaleY: 0.8 }] : [],
-  },
-  cardTitle: {
-    fontSize: 17,
-    fontWeight: '700',
-    color: Colors.text,
-    marginBottom: 6,
-  },
-  cardDescription: {
-    fontSize: 13,
-    color: Colors.textSecondary,
-    lineHeight: 19,
-    marginBottom: Spacing.md,
-  },
-  metaRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: Colors.background,
-    paddingVertical: 10,
-    paddingHorizontal: 12,
-    borderRadius: BorderRadius.md,
-    marginBottom: Spacing.md,
-    gap: 16,
-  },
-  metaItem: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-  },
-  priceText: {
-    fontSize: 15,
-    fontWeight: '700',
-    color: Colors.primary,
-  },
-  durationText: {
-    fontSize: 13,
-    color: Colors.textSecondary,
-    fontWeight: '500',
-  },
-  cardFooter: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    borderTopWidth: 1,
-    borderTopColor: Colors.divider,
-    paddingTop: Spacing.sm,
-  },
-  footerToggleBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingVertical: 6,
-    paddingHorizontal: 10,
-    borderRadius: BorderRadius.sm,
-    gap: 5,
-  },
-  pauseBtn: {
-    backgroundColor: '#FEF3C7',
-  },
-  activateBtn: {
-    backgroundColor: '#DCFCE7',
-  },
-  footerToggleBtnText: {
-    fontSize: 12,
-    fontWeight: '600',
-  },
-  deleteButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingVertical: 6,
-    paddingHorizontal: 10,
-    borderRadius: BorderRadius.sm,
-    backgroundColor: '#FEE2E2',
-    gap: 4,
-  },
-  deleteButtonText: {
-    color: Colors.danger,
-    fontSize: 12,
-    fontWeight: '600',
-  },
-  rootDeleteButton: {
-    backgroundColor: '#F3E8FF',
-    borderWidth: 1,
-    borderColor: '#D8B4FE',
-  },
-  rootDeleteButtonText: {
-    color: '#7E22CE',
-    fontWeight: '700',
-  },
-  modalOverlay: {
-    flex: 1,
-    backgroundColor: 'rgba(0, 0, 0, 0.5)',
-    justifyContent: 'flex-end',
-  },
-  modalContent: {
-    backgroundColor: '#FFFFFF',
-    borderTopLeftRadius: BorderRadius.xl,
-    borderTopRightRadius: BorderRadius.xl,
-    maxHeight: '90%',
-    paddingBottom: Spacing.xl,
-    ...Shadows.modal,
-  },
-  modalHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'flex-start',
-    padding: Spacing.lg,
-    borderBottomWidth: 1,
-    borderBottomColor: Colors.border,
-  },
-  modalTitle: {
-    fontSize: 19,
-    fontWeight: '700',
-    color: Colors.text,
-  },
-  modalSubtitle: {
-    fontSize: 13,
-    color: Colors.textSecondary,
-    marginTop: 2,
-  },
-  closeButton: {
-    padding: 4,
-  },
-  modalForm: {
-    padding: Spacing.lg,
-  },
-  inputGroup: {
-    marginBottom: Spacing.md,
-  },
-  label: {
-    fontSize: 13,
-    fontWeight: '600',
-    color: Colors.text,
-    marginBottom: 6,
-  },
-  helperText: {
-    fontSize: 12,
-    color: Colors.textSecondary,
-    marginBottom: 8,
-  },
-  input: {
-    backgroundColor: '#F8FAFC',
-    borderWidth: 1,
-    borderColor: Colors.border,
-    borderRadius: BorderRadius.md,
-    paddingHorizontal: 14,
-    paddingVertical: 11,
-    fontSize: 14,
-    color: Colors.text,
-  },
-  textArea: {
-    minHeight: 88,
-  },
-  inputError: {
-    borderColor: Colors.danger,
-  },
-  errorText: {
-    fontSize: 12,
-    color: Colors.danger,
-    marginTop: 4,
-  },
-  tradeChipsContainer: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 8,
-  },
-  tradeChip: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingVertical: 7,
-    paddingHorizontal: 12,
-    borderRadius: BorderRadius.full,
-    backgroundColor: '#F1F5F9',
-    borderWidth: 1,
-    borderColor: '#E2E8F0',
-  },
-  tradeChipSelected: {
-    backgroundColor: Colors.primary,
-    borderColor: Colors.primary,
-  },
-  tradeChipCheck: {
-    marginRight: 4,
-  },
-  tradeChipText: {
-    fontSize: 13,
-    color: Colors.textSecondary,
-    fontWeight: '500',
-  },
-  tradeChipTextSelected: {
-    color: '#FFFFFF',
-    fontWeight: '600',
-  },
-  inputPrefixWrapper: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#F8FAFC',
-    borderWidth: 1,
-    borderColor: Colors.border,
-    borderRadius: BorderRadius.md,
-    paddingHorizontal: 14,
-  },
-  prefixText: {
-    fontSize: 14,
-    fontWeight: '700',
-    color: Colors.primary,
-    marginRight: 8,
-  },
-  prefixedInput: {
-    flex: 1,
-    paddingVertical: 11,
-    fontSize: 14,
-    color: Colors.text,
-  },
-  modalActions: {
-    flexDirection: 'row',
-    gap: 12,
-    marginTop: Spacing.md,
-    marginBottom: Spacing.xl,
-  },
-  cancelBtn: {
-    flex: 1,
-  },
-  submitBtn: {
-    flex: 2,
-  },
-});
+const createStyles = (colors: ColorsType, isDark: boolean) =>
+  StyleSheet.create({
+    safeArea: {
+      flex: 1,
+      backgroundColor: colors.background,
+    },
+    topBar: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      alignItems: 'center',
+      paddingHorizontal: Spacing.md,
+      paddingVertical: Spacing.md,
+      backgroundColor: colors.surface,
+      borderBottomWidth: 1,
+      borderBottomColor: colors.border,
+    },
+    servicesCount: {
+      fontSize: 16,
+      fontWeight: '700',
+      color: colors.text,
+    },
+    servicesSubtext: {
+      fontSize: 12,
+      color: colors.textSecondary,
+      marginTop: 2,
+    },
+    rootAdminAlert: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      backgroundColor: isDark ? '#3B0764' : '#FAF5FF',
+      borderWidth: 1,
+      borderColor: isDark ? '#7E22CE' : '#E9D5FF',
+      padding: Spacing.md,
+      marginHorizontal: Spacing.md,
+      marginTop: Spacing.sm,
+      borderRadius: BorderRadius.md,
+      gap: 10,
+    },
+    rootAdminAlertTitle: {
+      fontSize: 13,
+      fontWeight: '800',
+      color: isDark ? '#F3E8FF' : '#6B21A8',
+    },
+    rootAdminAlertSubtitle: {
+      fontSize: 11,
+      color: isDark ? '#E9D5FF' : '#7E22CE',
+      marginTop: 2,
+      lineHeight: 15,
+    },
+    headerBadgesRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 6,
+      flex: 1,
+    },
+    rootOwnerPill: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      backgroundColor: isDark ? '#3B0764' : '#F3E8FF',
+      paddingHorizontal: 8,
+      paddingVertical: 3,
+      borderRadius: BorderRadius.full,
+      gap: 4,
+      maxWidth: 160,
+    },
+    rootOwnerText: {
+      fontSize: 10,
+      fontWeight: '700',
+      color: isDark ? '#E9D5FF' : '#7E22CE',
+    },
+    addButton: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      backgroundColor: colors.primary,
+      paddingVertical: 9,
+      paddingHorizontal: 14,
+      borderRadius: BorderRadius.md,
+      gap: 6,
+      ...Shadows.card,
+    },
+    addButtonText: {
+      color: '#FFFFFF',
+      fontSize: 13,
+      fontWeight: '700',
+    },
+    scrollContent: {
+      padding: Spacing.md,
+      paddingBottom: Spacing.xxl,
+    },
+    card: {
+      backgroundColor: colors.surface,
+      borderRadius: BorderRadius.lg,
+      padding: Spacing.md,
+      marginBottom: Spacing.md,
+      borderWidth: 1,
+      borderColor: colors.border,
+      ...Shadows.card,
+    },
+    cardHeader: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      alignItems: 'center',
+      marginBottom: Spacing.sm,
+    },
+    categoryBadge: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      backgroundColor: colors.accentLight,
+      paddingHorizontal: 9,
+      paddingVertical: 4,
+      borderRadius: BorderRadius.sm,
+      gap: 4,
+    },
+    categoryBadgeText: {
+      fontSize: 12,
+      fontWeight: '600',
+      color: isDark ? '#E0F2FE' : colors.primary,
+    },
+    statusToggleContainer: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 6,
+    },
+    statusLabel: {
+      fontSize: 12,
+      fontWeight: '600',
+    },
+    switch: {
+      transform: Platform.OS === 'ios' ? [{ scaleX: 0.8 }, { scaleY: 0.8 }] : [],
+    },
+    cardTitle: {
+      fontSize: 17,
+      fontWeight: '700',
+      color: colors.text,
+      marginBottom: 6,
+    },
+    cardDescription: {
+      fontSize: 13,
+      color: colors.textSecondary,
+      lineHeight: 19,
+      marginBottom: Spacing.md,
+    },
+    metaRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      backgroundColor: colors.background,
+      paddingVertical: 10,
+      paddingHorizontal: 12,
+      borderRadius: BorderRadius.md,
+      marginBottom: Spacing.md,
+      gap: 16,
+    },
+    metaItem: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 6,
+    },
+    priceText: {
+      fontSize: 15,
+      fontWeight: '700',
+      color: colors.primary,
+    },
+    durationText: {
+      fontSize: 13,
+      color: colors.textSecondary,
+      fontWeight: '500',
+    },
+    cardFooter: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      alignItems: 'center',
+      borderTopWidth: 1,
+      borderTopColor: colors.divider,
+      paddingTop: Spacing.sm,
+    },
+    footerToggleBtn: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      paddingVertical: 6,
+      paddingHorizontal: 10,
+      borderRadius: BorderRadius.sm,
+      gap: 5,
+    },
+    pauseBtn: {
+      backgroundColor: colors.warningLight,
+    },
+    activateBtn: {
+      backgroundColor: colors.successLight,
+    },
+    footerToggleBtnText: {
+      fontSize: 12,
+      fontWeight: '600',
+    },
+    deleteButton: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      paddingVertical: 6,
+      paddingHorizontal: 10,
+      borderRadius: BorderRadius.sm,
+      backgroundColor: colors.dangerLight,
+      gap: 4,
+    },
+    deleteButtonText: {
+      color: isDark ? '#FCA5A5' : colors.danger,
+      fontSize: 12,
+      fontWeight: '600',
+    },
+    rootDeleteButton: {
+      backgroundColor: isDark ? '#3B0764' : '#F3E8FF',
+      borderWidth: 1,
+      borderColor: isDark ? '#7E22CE' : '#D8B4FE',
+    },
+    rootDeleteButtonText: {
+      color: isDark ? '#E9D5FF' : '#7E22CE',
+      fontWeight: '700',
+    },
+    modalOverlay: {
+      flex: 1,
+      backgroundColor: colors.modalBackdrop,
+      justifyContent: 'flex-end',
+    },
+    modalContent: {
+      backgroundColor: colors.surface,
+      borderTopLeftRadius: BorderRadius.xl,
+      borderTopRightRadius: BorderRadius.xl,
+      maxHeight: '90%',
+      paddingBottom: Spacing.xl,
+      ...Shadows.modal,
+    },
+    modalHeader: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      alignItems: 'flex-start',
+      padding: Spacing.lg,
+      borderBottomWidth: 1,
+      borderBottomColor: colors.border,
+    },
+    modalTitle: {
+      fontSize: 19,
+      fontWeight: '700',
+      color: colors.text,
+    },
+    modalSubtitle: {
+      fontSize: 13,
+      color: colors.textSecondary,
+      marginTop: 2,
+    },
+    closeButton: {
+      padding: 4,
+    },
+    modalForm: {
+      padding: Spacing.lg,
+    },
+    inputGroup: {
+      marginBottom: Spacing.md,
+    },
+    label: {
+      fontSize: 13,
+      fontWeight: '600',
+      color: colors.text,
+      marginBottom: 6,
+    },
+    helperText: {
+      fontSize: 12,
+      color: colors.textSecondary,
+      marginBottom: 8,
+    },
+    input: {
+      backgroundColor: colors.inputBackground,
+      borderWidth: 1,
+      borderColor: colors.inputBorder,
+      borderRadius: BorderRadius.md,
+      paddingHorizontal: 14,
+      paddingVertical: 11,
+      fontSize: 14,
+      color: colors.text,
+    },
+    textArea: {
+      minHeight: 88,
+    },
+    inputError: {
+      borderColor: colors.danger,
+    },
+    errorText: {
+      fontSize: 12,
+      color: colors.danger,
+      marginTop: 4,
+    },
+    tradeChipsContainer: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      gap: 8,
+    },
+    tradeChip: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      paddingVertical: 7,
+      paddingHorizontal: 12,
+      borderRadius: BorderRadius.full,
+      backgroundColor: colors.background,
+      borderWidth: 1,
+      borderColor: colors.border,
+    },
+    tradeChipSelected: {
+      backgroundColor: colors.primary,
+      borderColor: colors.primary,
+    },
+    tradeChipCheck: {
+      marginRight: 4,
+    },
+    tradeChipText: {
+      fontSize: 13,
+      color: colors.textSecondary,
+      fontWeight: '500',
+    },
+    tradeChipTextSelected: {
+      color: '#FFFFFF',
+      fontWeight: '600',
+    },
+    inputPrefixWrapper: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      backgroundColor: colors.inputBackground,
+      borderWidth: 1,
+      borderColor: colors.inputBorder,
+      borderRadius: BorderRadius.md,
+      paddingHorizontal: 14,
+    },
+    prefixText: {
+      fontSize: 14,
+      fontWeight: '700',
+      color: colors.primary,
+      marginRight: 8,
+    },
+    prefixedInput: {
+      flex: 1,
+      paddingVertical: 11,
+      fontSize: 14,
+      color: colors.text,
+    },
+    modalActions: {
+      flexDirection: 'row',
+      gap: 12,
+      marginTop: Spacing.md,
+      marginBottom: Spacing.xl,
+    },
+    cancelBtn: {
+      flex: 1,
+    },
+    submitBtn: {
+      flex: 2,
+    },
+  });

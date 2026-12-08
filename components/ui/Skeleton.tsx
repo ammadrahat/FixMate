@@ -44,7 +44,7 @@ export const SkeletonList = ({ count = 5 }: { count?: number; itemHeight?: numbe
 export const SkeletonServiceCard = () => <SkeletonCard />;
 
 const styles = StyleSheet.create({
-  skeleton: { backgroundColor: '#E2E8F0' },
+  skeleton: {},
   card: { borderRadius: 16, padding: 16, borderWidth: 1 },
   content: { marginTop: 12, paddingHorizontal: 4 },
   list: { padding: 16, paddingBottom: 32 },

@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useMemo } from 'react';
 import {
   StyleSheet,
   Text,
@@ -15,7 +15,8 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
-import { Colors, Spacing, BorderRadius, Shadows } from '@/constants/Theme';
+import { Spacing, BorderRadius, Shadows, ColorsType } from '@/constants/Theme';
+import { useTheme } from '@/context/ThemeContext';
 import { Header } from '@/components/Header';
 import { EmptyState } from '@/components/EmptyState';
 import { StatusBadge } from '@/components/StatusBadge';
@@ -65,6 +66,8 @@ const PRESET_DATE_SUGGESTIONS = [
 ];
 
 export default function CustomerOrdersScreen() {
+  const { colors, isDark } = useTheme();
+  const styles = useMemo(() => createStyles(colors, isDark), [colors, isDark]);
   const router = useRouter();
   const { user, profile, isMockMode } = useAuth();
   const currentCustomerId = user?.id || profile?.id;
@@ -317,7 +320,7 @@ export default function CustomerOrdersScreen() {
                     <Ionicons
                       name="calendar-outline"
                       size={15}
-                      color={isPostponed ? Colors.warning : Colors.textSecondary}
+                      color={isPostponed ? colors.warning : colors.textSecondary}
                     />
                     <Text
                       style={[
@@ -336,7 +339,7 @@ export default function CustomerOrdersScreen() {
 
                   {/* Address */}
                   <View style={styles.detailRow}>
-                    <Ionicons name="location-outline" size={15} color={Colors.textSecondary} />
+                    <Ionicons name="location-outline" size={15} color={colors.textSecondary} />
                     <Text style={styles.detailText}>
                       {order.address}, {order.city}
                     </Text>
@@ -345,11 +348,11 @@ export default function CustomerOrdersScreen() {
                   {/* Customer Phone & Verification */}
                   {order.customer_phone ? (
                     <View style={styles.detailRow}>
-                      <Ionicons name="call-outline" size={15} color={Colors.textSecondary} />
+                      <Ionicons name="call-outline" size={15} color={colors.textSecondary} />
                       <Text style={styles.detailText}>{order.customer_phone}</Text>
                       {order.customer_phone_verified && (
                         <View style={styles.verifiedPhoneTag}>
-                          <Ionicons name="shield-checkmark" size={10} color="#15803D" />
+                          <Ionicons name="shield-checkmark" size={10} color={isDark ? '#6EE7B7' : '#15803D'} />
                           <Text style={styles.verifiedPhoneTagText}>Verified</Text>
                         </View>
                       )}
@@ -359,7 +362,7 @@ export default function CustomerOrdersScreen() {
                   {/* Assigned Pro */}
                   {order.provider_name && (
                     <View style={styles.detailRow}>
-                      <Ionicons name="person-outline" size={15} color={Colors.textSecondary} />
+                      <Ionicons name="person-outline" size={15} color={colors.textSecondary} />
                       <Text style={styles.detailText}>Assigned Pro: {order.provider_name}</Text>
                     </View>
                   )}
@@ -381,7 +384,7 @@ export default function CustomerOrdersScreen() {
                             onPress={() => handleCancelOrder(order.id)}
                             activeOpacity={0.7}
                           >
-                            <Ionicons name="close-outline" size={15} color={Colors.danger} />
+                            <Ionicons name="close-outline" size={15} color={colors.danger} />
                             <Text style={styles.cancelBtnText}>Cancel</Text>
                           </TouchableOpacity>
 
@@ -390,7 +393,7 @@ export default function CustomerOrdersScreen() {
                             onPress={() => handleOpenPostponeModal(order)}
                             activeOpacity={0.7}
                           >
-                            <Ionicons name="calendar-outline" size={15} color={Colors.warning} />
+                            <Ionicons name="calendar-outline" size={15} color={colors.warning} />
                             <Text style={styles.postponeBtnText}>Postpone</Text>
                           </TouchableOpacity>
                         </>
@@ -404,7 +407,7 @@ export default function CustomerOrdersScreen() {
                             onPress={() => handleCancelOrder(order.id)}
                             activeOpacity={0.7}
                           >
-                            <Ionicons name="close-outline" size={15} color={Colors.danger} />
+                            <Ionicons name="close-outline" size={15} color={colors.danger} />
                             <Text style={styles.cancelBtnText}>Cancel</Text>
                           </TouchableOpacity>
 
@@ -413,7 +416,7 @@ export default function CustomerOrdersScreen() {
                             onPress={() => handleOpenPostponeModal(order)}
                             activeOpacity={0.7}
                           >
-                            <Ionicons name="time-outline" size={15} color={Colors.warning} />
+                            <Ionicons name="time-outline" size={15} color={colors.warning} />
                             <Text style={styles.postponeBtnText}>Reschedule</Text>
                           </TouchableOpacity>
                         </>
@@ -454,7 +457,7 @@ export default function CustomerOrdersScreen() {
             {/* Modal Header */}
             <View style={styles.modalHeader}>
               <View style={styles.modalHeaderTitleBox}>
-                <Ionicons name="calendar-outline" size={20} color={Colors.warning} />
+                <Ionicons name="calendar-outline" size={20} color={colors.warning} />
                 <Text style={styles.modalTitle}>
                   {selectedOrder?.status === 'postponed'
                     ? 'Reschedule Booking'
@@ -466,7 +469,7 @@ export default function CustomerOrdersScreen() {
                 style={styles.modalCloseIcon}
                 hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
               >
-                <Ionicons name="close" size={20} color={Colors.textSecondary} />
+                <Ionicons name="close" size={20} color={colors.textSecondary} />
               </TouchableOpacity>
             </View>
 
@@ -477,7 +480,7 @@ export default function CustomerOrdersScreen() {
                   {selectedOrder.service_title}
                 </Text>
                 <View style={styles.modalDetailRow}>
-                  <Ionicons name="time-outline" size={14} color={Colors.textSecondary} />
+                  <Ionicons name="time-outline" size={14} color={colors.textSecondary} />
                   <Text style={styles.modalDetailText}>
                     Current: {selectedOrder.scheduled_date}
                   </Text>
@@ -534,13 +537,13 @@ export default function CustomerOrdersScreen() {
               <Ionicons
                 name="chatbox-outline"
                 size={18}
-                color={Colors.textSecondary}
+                color={colors.textSecondary}
                 style={[styles.inputIcon, { marginTop: 10 }]}
               />
               <TextInput
                 style={[styles.textInput, styles.reasonInput]}
                 placeholder="e.g., Family emergency, out of town, plumber unavailable"
-                placeholderTextColor={Colors.textMuted}
+                placeholderTextColor={colors.textMuted}
                 value={postponeReason}
                 onChangeText={setPostponeReason}
                 multiline
@@ -589,388 +592,390 @@ export default function CustomerOrdersScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  safeArea: {
-    flex: 1,
-    backgroundColor: '#FFFFFF',
-  },
-  syncContainer: {
-    paddingHorizontal: Spacing.md,
-    paddingTop: 4,
-    backgroundColor: '#FFFFFF',
-  },
-  container: {
-    flex: 1,
-    backgroundColor: Colors.background,
-  },
-  tabBar: {
-    flexDirection: 'row',
-    backgroundColor: '#FFFFFF',
-    paddingHorizontal: Spacing.sm,
-    paddingVertical: 2,
-    borderBottomWidth: 1,
-    borderBottomColor: Colors.border,
-  },
-  tabItem: {
-    flex: 1,
-    paddingVertical: 10,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderBottomWidth: 2,
-    borderBottomColor: 'transparent',
-  },
-  tabItemActive: {
-    borderBottomColor: Colors.primary,
-  },
-  tabContentRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-  },
-  tabText: {
-    fontSize: 12,
-    fontWeight: '600',
-    color: Colors.textSecondary,
-  },
-  tabTextActive: {
-    color: Colors.primary,
-    fontWeight: '700',
-  },
-  countBadge: {
-    backgroundColor: Colors.divider,
-    paddingHorizontal: 5,
-    paddingVertical: 1,
-    borderRadius: BorderRadius.full,
-  },
-  countBadgeActive: {
-    backgroundColor: Colors.primaryLight,
-  },
-  countBadgeWarning: {
-    backgroundColor: Colors.warningLight,
-  },
-  countText: {
-    fontSize: 10,
-    fontWeight: '700',
-    color: Colors.textSecondary,
-  },
-  countTextActive: {
-    color: '#FFFFFF',
-  },
-  countTextWarning: {
-    color: Colors.warning,
-  },
-  listContainer: {
-    padding: Spacing.md,
-    paddingBottom: Spacing.xl,
-  },
-  orderCard: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: BorderRadius.lg,
-    padding: Spacing.md,
-    marginBottom: Spacing.md,
-    borderWidth: 1,
-    borderColor: Colors.border,
-  },
-  orderCardPostponed: {
-    borderColor: '#FED7AA',
-    backgroundColor: '#FFFCF8',
-  },
-  cardHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'flex-start',
-    marginBottom: Spacing.xs,
-  },
-  orderIdBox: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-  },
-  orderIdText: {
-    fontSize: 12,
-    fontWeight: '700',
-    color: Colors.primary,
-  },
-  orderCategory: {
-    fontSize: 11,
-    color: Colors.textSecondary,
-    backgroundColor: Colors.background,
-    paddingHorizontal: 6,
-    paddingVertical: 2,
-    borderRadius: BorderRadius.xs,
-  },
-  serviceTitle: {
-    fontSize: 15,
-    fontWeight: '700',
-    color: Colors.text,
-    marginVertical: 4,
-  },
-  detailRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    marginTop: 4,
-  },
-  detailText: {
-    fontSize: 12,
-    color: Colors.textSecondary,
-  },
-  detailTextPostponed: {
-    color: '#C2410C',
-    fontWeight: '600',
-  },
-  rescheduledTag: {
-    backgroundColor: Colors.warningLight,
-    paddingHorizontal: 6,
-    paddingVertical: 1,
-    borderRadius: BorderRadius.xs,
-    marginLeft: 4,
-  },
-  rescheduledTagText: {
-    fontSize: 10,
-    fontWeight: '700',
-    color: '#C2410C',
-  },
-  cardFooter: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginTop: Spacing.md,
-    paddingTop: Spacing.sm,
-    borderTopWidth: 1,
-    borderTopColor: Colors.divider,
-  },
-  amountLabel: {
-    fontSize: 10,
-    color: Colors.textSecondary,
-    textTransform: 'uppercase',
-  },
-  amountValue: {
-    fontSize: 15,
-    fontWeight: '800',
-    color: Colors.text,
-  },
-  actionsRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-  },
-  cancelBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 3,
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-    borderRadius: BorderRadius.sm,
-    borderWidth: 1,
-    borderColor: Colors.danger,
-    backgroundColor: '#FFF5F5',
-  },
-  cancelBtnText: {
-    fontSize: 12,
-    fontWeight: '600',
-    color: Colors.danger,
-  },
-  postponeBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-    borderRadius: BorderRadius.sm,
-    borderWidth: 1,
-    borderColor: Colors.warning,
-    backgroundColor: '#FFFBEB',
-  },
-  postponeBtnText: {
-    fontSize: 12,
-    fontWeight: '600',
-    color: '#D97706',
-  },
-  reorderBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    backgroundColor: Colors.primary,
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: BorderRadius.sm,
-  },
-  reorderBtnText: {
-    fontSize: 12,
-    fontWeight: '600',
-    color: '#FFFFFF',
-  },
-
-  // Modal styles
-  modalOverlay: {
-    flex: 1,
-    backgroundColor: 'rgba(15, 23, 42, 0.55)',
-    justifyContent: 'center',
-    alignItems: 'center',
-    padding: Spacing.md,
-  },
-  modalCard: {
-    width: '100%',
-    maxWidth: 420,
-    backgroundColor: '#FFFFFF',
-    borderRadius: BorderRadius.lg,
-    padding: Spacing.lg,
-  },
-  modalHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: Spacing.md,
-  },
-  modalHeaderTitleBox: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-  },
-  modalTitle: {
-    fontSize: 16,
-    fontWeight: '700',
-    color: Colors.text,
-  },
-  modalCloseIcon: {
-    padding: 4,
-  },
-  modalOrderSummary: {
-    backgroundColor: Colors.background,
-    borderRadius: BorderRadius.sm,
-    padding: Spacing.sm,
-    marginBottom: Spacing.md,
-    borderLeftWidth: 3,
-    borderLeftColor: Colors.warning,
-  },
-  modalOrderTitle: {
-    fontSize: 13,
-    fontWeight: '700',
-    color: Colors.text,
-  },
-  modalDetailRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    marginTop: 4,
-  },
-  modalDetailText: {
-    fontSize: 12,
-    color: Colors.textSecondary,
-  },
-  modalLabel: {
-    fontSize: 12,
-    fontWeight: '600',
-    color: Colors.text,
-    marginBottom: 6,
-    marginTop: Spacing.xs,
-  },
-  requiredStar: {
-    color: Colors.danger,
-  },
-  chipRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 6,
-    marginBottom: Spacing.sm,
-  },
-  chip: {
-    paddingHorizontal: 8,
-    paddingVertical: 5,
-    borderRadius: BorderRadius.full,
-    backgroundColor: Colors.background,
-    borderWidth: 1,
-    borderColor: Colors.border,
-  },
-  chipActive: {
-    backgroundColor: Colors.warningLight,
-    borderColor: Colors.warning,
-  },
-  chipText: {
-    fontSize: 11,
-    color: Colors.textSecondary,
-    fontWeight: '500',
-  },
-  chipTextActive: {
-    color: '#B45309',
-    fontWeight: '700',
-  },
-  inputContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    borderWidth: 1,
-    borderColor: Colors.border,
-    borderRadius: BorderRadius.md,
-    paddingHorizontal: Spacing.sm,
-    backgroundColor: '#FFFFFF',
-    marginBottom: Spacing.sm,
-  },
-  reasonContainer: {
-    alignItems: 'flex-start',
-  },
-  inputIcon: {
-    marginRight: 6,
-  },
-  textInput: {
-    flex: 1,
-    paddingVertical: 8,
-    fontSize: 13,
-    color: Colors.text,
-  },
-  reasonInput: {
-    minHeight: 52,
-    textAlignVertical: 'top',
-    paddingTop: 8,
-  },
-  modalActions: {
-    flexDirection: 'row',
-    justifyContent: 'flex-end',
-    gap: 10,
-    marginTop: Spacing.md,
-  },
-  modalCancelBtn: {
-    paddingVertical: 10,
-    paddingHorizontal: 16,
-    borderRadius: BorderRadius.sm,
-    backgroundColor: Colors.divider,
-  },
-  modalCancelBtnText: {
-    fontSize: 13,
-    fontWeight: '600',
-    color: Colors.textSecondary,
-  },
-  modalConfirmBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    paddingVertical: 10,
-    paddingHorizontal: 16,
-    borderRadius: BorderRadius.sm,
-    backgroundColor: Colors.warning,
-  },
-  modalConfirmBtnDisabled: {
-    opacity: 0.5,
-  },
-  modalConfirmBtnText: {
-    fontSize: 13,
-    fontWeight: '700',
-    color: '#FFFFFF',
-  },
-  verifiedPhoneTag: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 3,
-    backgroundColor: '#DCFCE7',
-    paddingHorizontal: 6,
-    paddingVertical: 1,
-    borderRadius: BorderRadius.xs,
-    marginLeft: 6,
-  },
-  verifiedPhoneTagText: {
-    fontSize: 10,
-    fontWeight: '700',
-    color: '#15803D',
-  },
-});
+const createStyles = (colors: ColorsType, isDark: boolean) =>
+  StyleSheet.create({
+    safeArea: {
+      flex: 1,
+      backgroundColor: colors.surface,
+    },
+    syncContainer: {
+      paddingHorizontal: Spacing.md,
+      paddingTop: 4,
+      backgroundColor: colors.surface,
+    },
+    container: {
+      flex: 1,
+      backgroundColor: colors.background,
+    },
+    tabBar: {
+      flexDirection: 'row',
+      backgroundColor: colors.surface,
+      paddingHorizontal: Spacing.sm,
+      paddingVertical: 2,
+      borderBottomWidth: 1,
+      borderBottomColor: colors.border,
+    },
+    tabItem: {
+      flex: 1,
+      paddingVertical: 10,
+      alignItems: 'center',
+      justifyContent: 'center',
+      borderBottomWidth: 2,
+      borderBottomColor: 'transparent',
+    },
+    tabItemActive: {
+      borderBottomColor: colors.primary,
+    },
+    tabContentRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 4,
+    },
+    tabText: {
+      fontSize: 12,
+      fontWeight: '600',
+      color: colors.textSecondary,
+    },
+    tabTextActive: {
+      color: colors.primary,
+      fontWeight: '700',
+    },
+    countBadge: {
+      backgroundColor: colors.divider,
+      paddingHorizontal: 5,
+      paddingVertical: 1,
+      borderRadius: BorderRadius.full,
+    },
+    countBadgeActive: {
+      backgroundColor: colors.primaryLight,
+    },
+    countBadgeWarning: {
+      backgroundColor: colors.warningLight,
+    },
+    countText: {
+      fontSize: 10,
+      fontWeight: '700',
+      color: colors.textSecondary,
+    },
+    countTextActive: {
+      color: '#FFFFFF',
+    },
+    countTextWarning: {
+      color: isDark ? '#FCD34D' : '#B45309',
+    },
+    listContainer: {
+      padding: Spacing.md,
+      paddingBottom: Spacing.xl,
+    },
+    orderCard: {
+      backgroundColor: colors.surface,
+      borderRadius: BorderRadius.lg,
+      padding: Spacing.md,
+      marginBottom: Spacing.md,
+      borderWidth: 1,
+      borderColor: colors.border,
+    },
+    orderCardPostponed: {
+      borderColor: isDark ? '#9A3412' : '#FED7AA',
+      backgroundColor: isDark ? '#1C1410' : '#FFFCF8',
+    },
+    cardHeader: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      alignItems: 'flex-start',
+      marginBottom: Spacing.xs,
+    },
+    orderIdBox: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 8,
+    },
+    orderIdText: {
+      fontSize: 12,
+      fontWeight: '700',
+      color: colors.primary,
+    },
+    orderCategory: {
+      fontSize: 11,
+      color: colors.textSecondary,
+      backgroundColor: colors.background,
+      paddingHorizontal: 6,
+      paddingVertical: 2,
+      borderRadius: BorderRadius.xs,
+    },
+    serviceTitle: {
+      fontSize: 15,
+      fontWeight: '700',
+      color: colors.text,
+      marginVertical: 4,
+    },
+    detailRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 6,
+      marginTop: 4,
+    },
+    detailText: {
+      fontSize: 12,
+      color: colors.textSecondary,
+      flexShrink: 1,
+    },
+    detailTextPostponed: {
+      color: isDark ? '#FDBA74' : '#C2410C',
+      fontWeight: '600',
+    },
+    rescheduledTag: {
+      backgroundColor: colors.warningLight,
+      paddingHorizontal: 6,
+      paddingVertical: 1,
+      borderRadius: BorderRadius.xs,
+      marginLeft: 4,
+    },
+    rescheduledTagText: {
+      fontSize: 10,
+      fontWeight: '700',
+      color: isDark ? '#FCD34D' : '#C2410C',
+    },
+    cardFooter: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      alignItems: 'center',
+      marginTop: Spacing.md,
+      paddingTop: Spacing.sm,
+      borderTopWidth: 1,
+      borderTopColor: colors.divider,
+    },
+    amountLabel: {
+      fontSize: 10,
+      color: colors.textSecondary,
+      textTransform: 'uppercase',
+    },
+    amountValue: {
+      fontSize: 15,
+      fontWeight: '800',
+      color: colors.text,
+    },
+    actionsRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 8,
+    },
+    cancelBtn: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 3,
+      paddingHorizontal: 10,
+      paddingVertical: 6,
+      borderRadius: BorderRadius.sm,
+      borderWidth: 1,
+      borderColor: colors.danger,
+      backgroundColor: colors.dangerLight,
+    },
+    cancelBtnText: {
+      fontSize: 12,
+      fontWeight: '600',
+      color: isDark ? '#FCA5A5' : colors.danger,
+    },
+    postponeBtn: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 4,
+      paddingHorizontal: 10,
+      paddingVertical: 6,
+      borderRadius: BorderRadius.sm,
+      borderWidth: 1,
+      borderColor: colors.warning,
+      backgroundColor: colors.warningLight,
+    },
+    postponeBtnText: {
+      fontSize: 12,
+      fontWeight: '600',
+      color: isDark ? '#FCD34D' : '#D97706',
+    },
+    reorderBtn: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 4,
+      backgroundColor: colors.primary,
+      paddingHorizontal: 12,
+      paddingVertical: 6,
+      borderRadius: BorderRadius.sm,
+    },
+    reorderBtnText: {
+      fontSize: 12,
+      fontWeight: '600',
+      color: '#FFFFFF',
+    },
+    modalOverlay: {
+      flex: 1,
+      backgroundColor: colors.modalBackdrop,
+      justifyContent: 'center',
+      alignItems: 'center',
+      padding: Spacing.md,
+    },
+    modalCard: {
+      width: '100%',
+      maxWidth: 420,
+      backgroundColor: colors.surface,
+      borderRadius: BorderRadius.lg,
+      padding: Spacing.lg,
+      borderWidth: 1,
+      borderColor: colors.border,
+    },
+    modalHeader: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      alignItems: 'center',
+      marginBottom: Spacing.md,
+    },
+    modalHeaderTitleBox: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 8,
+    },
+    modalTitle: {
+      fontSize: 16,
+      fontWeight: '700',
+      color: colors.text,
+    },
+    modalCloseIcon: {
+      padding: 4,
+    },
+    modalOrderSummary: {
+      backgroundColor: colors.background,
+      borderRadius: BorderRadius.sm,
+      padding: Spacing.sm,
+      marginBottom: Spacing.md,
+      borderLeftWidth: 3,
+      borderLeftColor: colors.warning,
+    },
+    modalOrderTitle: {
+      fontSize: 13,
+      fontWeight: '700',
+      color: colors.text,
+    },
+    modalDetailRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 4,
+      marginTop: 4,
+    },
+    modalDetailText: {
+      fontSize: 12,
+      color: colors.textSecondary,
+    },
+    modalLabel: {
+      fontSize: 12,
+      fontWeight: '600',
+      color: colors.text,
+      marginBottom: 6,
+      marginTop: Spacing.xs,
+    },
+    requiredStar: {
+      color: colors.danger,
+    },
+    chipRow: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      gap: 6,
+      marginBottom: Spacing.sm,
+    },
+    chip: {
+      paddingHorizontal: 8,
+      paddingVertical: 5,
+      borderRadius: BorderRadius.full,
+      backgroundColor: colors.background,
+      borderWidth: 1,
+      borderColor: colors.border,
+    },
+    chipActive: {
+      backgroundColor: colors.warningLight,
+      borderColor: colors.warning,
+    },
+    chipText: {
+      fontSize: 11,
+      color: colors.textSecondary,
+      fontWeight: '500',
+    },
+    chipTextActive: {
+      color: isDark ? '#FCD34D' : '#B45309',
+      fontWeight: '700',
+    },
+    inputContainer: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      borderWidth: 1,
+      borderColor: colors.inputBorder,
+      borderRadius: BorderRadius.md,
+      paddingHorizontal: Spacing.sm,
+      backgroundColor: colors.inputBackground,
+      marginBottom: Spacing.sm,
+    },
+    reasonContainer: {
+      alignItems: 'flex-start',
+    },
+    inputIcon: {
+      marginRight: 6,
+    },
+    textInput: {
+      flex: 1,
+      paddingVertical: 8,
+      fontSize: 13,
+      color: colors.text,
+    },
+    reasonInput: {
+      minHeight: 52,
+      textAlignVertical: 'top',
+      paddingTop: 8,
+    },
+    modalActions: {
+      flexDirection: 'row',
+      justifyContent: 'flex-end',
+      gap: 10,
+      marginTop: Spacing.md,
+    },
+    modalCancelBtn: {
+      paddingVertical: 10,
+      paddingHorizontal: 16,
+      borderRadius: BorderRadius.sm,
+      backgroundColor: colors.divider,
+    },
+    modalCancelBtnText: {
+      fontSize: 13,
+      fontWeight: '600',
+      color: colors.textSecondary,
+    },
+    modalConfirmBtn: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 6,
+      paddingVertical: 10,
+      paddingHorizontal: 16,
+      borderRadius: BorderRadius.sm,
+      backgroundColor: colors.warning,
+    },
+    modalConfirmBtnDisabled: {
+      opacity: 0.5,
+    },
+    modalConfirmBtnText: {
+      fontSize: 13,
+      fontWeight: '700',
+      color: '#FFFFFF',
+    },
+    verifiedPhoneTag: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 3,
+      backgroundColor: colors.successLight,
+      paddingHorizontal: 6,
+      paddingVertical: 1,
+      borderRadius: BorderRadius.xs,
+      marginLeft: 6,
+    },
+    verifiedPhoneTagText: {
+      fontSize: 10,
+      fontWeight: '700',
+      color: isDark ? '#6EE7B7' : '#15803D',
+    },
+  });
 

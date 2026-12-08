@@ -1,12 +1,13 @@
 import { useFonts } from 'expo-font';
-import { DefaultTheme, Stack, ThemeProvider as ExpoThemeProvider } from 'expo-router';
+import { DarkTheme, DefaultTheme, Stack, ThemeProvider as ExpoThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
-import { useEffect } from 'react';
+import { StatusBar } from 'expo-status-bar';
+import { useEffect, useMemo } from 'react';
 import 'react-native-reanimated';
 
 import { AuthProvider } from '@/context/AuthContext';
 import { SyncProvider } from '@/context/SyncContext';
-import { ThemeProvider } from '@/context/ThemeContext';
+import { ThemeProvider, useTheme } from '@/context/ThemeContext';
 
 export {
   ErrorBoundary,
@@ -49,9 +50,28 @@ export default function RootLayout() {
 }
 
 function RootLayoutNav() {
+  const { colors, isDark } = useTheme();
+
+  const navigationTheme = useMemo(
+    () => ({
+      ...(isDark ? DarkTheme : DefaultTheme),
+      colors: {
+        ...(isDark ? DarkTheme.colors : DefaultTheme.colors),
+        primary: colors.primary,
+        background: colors.background,
+        card: colors.surface,
+        text: colors.text,
+        border: colors.border,
+        notification: colors.danger,
+      },
+    }),
+    [colors, isDark]
+  );
+
   return (
-    <ExpoThemeProvider value={DefaultTheme}>
-      <Stack screenOptions={{ headerShown: false }}>
+    <ExpoThemeProvider value={navigationTheme}>
+      <StatusBar style={isDark ? 'light' : 'dark'} />
+      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.background } }}>
         <Stack.Screen name="index" />
         <Stack.Screen name="(auth)" options={{ headerShown: false }} />
         <Stack.Screen name="(customer)" options={{ headerShown: false }} />
@@ -62,6 +82,13 @@ function RootLayoutNav() {
             presentation: 'modal',
             headerShown: true,
             title: 'FixMate Info',
+            headerStyle: {
+              backgroundColor: colors.surface,
+            },
+            headerTintColor: colors.text,
+            headerTitleStyle: {
+              fontWeight: '800',
+            },
           }}
         />
       </Stack>
