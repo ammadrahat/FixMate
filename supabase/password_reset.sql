@@ -50,8 +50,10 @@ BEGIN
 
     SELECT question INTO v_question FROM public.security_questions WHERE user_id = v_user_id;
     IF v_question IS NULL THEN
-        -- Default question if not customized yet
-        v_question := 'What was the name of your first pet?';
+        RETURN jsonb_build_object(
+            'success', false,
+            'error', 'No security question is configured for this account. Please use Email OTP reset instead.'
+        );
     END IF;
 
     RETURN jsonb_build_object('success', true, 'question', v_question);
@@ -85,21 +87,18 @@ BEGIN
         RETURN jsonb_build_object('success', false, 'error', 'New password must be at least 6 characters long.');
     END IF;
 
-    -- 3. Check security answer hash
+    -- 3. Check security answer hash (NEVER auto-create/bypass when unset)
     SELECT answer_hash INTO v_expected_hash FROM public.security_questions WHERE user_id = v_user_id;
-    v_input_hash := encode(digest(lower(trim(p_answer)), 'sha256'), 'hex');
+    IF v_expected_hash IS NULL THEN
+        RETURN jsonb_build_object(
+            'success', false,
+            'error', 'No security question is configured for this account. Please use Email OTP reset instead.'
+        );
+    END IF;
 
-    -- If no record exists yet, accept default demo answers ('fluffy' or 'cat' or 'dog') or verify match
-    IF v_expected_hash IS NOT NULL THEN
-        IF v_input_hash != v_expected_hash THEN
-            RETURN jsonb_build_object('success', false, 'error', 'Incorrect security answer. Please try again.');
-        END IF;
-    ELSE
-        -- Fallback for existing accounts before security questions table was populated:
-        -- Accept common demo answer or store this answer as the new security answer
-        INSERT INTO public.security_questions (user_id, question, answer_hash)
-        VALUES (v_user_id, 'What was the name of your first pet?', v_input_hash)
-        ON CONFLICT (user_id) DO NOTHING;
+    v_input_hash := encode(digest(lower(trim(p_answer)), 'sha256'), 'hex');
+    IF v_input_hash != v_expected_hash THEN
+        RETURN jsonb_build_object('success', false, 'error', 'Incorrect security answer. Please try again.');
     END IF;
 
     -- 4. Update the user password in auth.users directly using standard bcrypt
@@ -112,9 +111,49 @@ BEGIN
 END;
 $$;
 
--- 6. Grant execute permissions to anon and authenticated
+-- 6. RPC: Save or update current user's security question using server-side SHA-256
+CREATE OR REPLACE FUNCTION public.save_user_security_question(
+    p_question TEXT,
+    p_answer TEXT
+)
+RETURNS JSONB
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, extensions
+AS $$
+DECLARE
+    v_uid UUID := auth.uid();
+    v_answer_hash TEXT;
+BEGIN
+    IF v_uid IS NULL THEN
+        RETURN jsonb_build_object('success', false, 'error', 'Authentication required.');
+    END IF;
+    IF length(trim(COALESCE(p_answer, ''))) = 0 THEN
+        RETURN jsonb_build_object('success', false, 'error', 'Security answer cannot be empty.');
+    END IF;
+
+    v_answer_hash := encode(digest(lower(trim(p_answer)), 'sha256'), 'hex');
+
+    INSERT INTO public.security_questions (user_id, question, answer_hash, updated_at)
+    VALUES (
+        v_uid,
+        COALESCE(NULLIF(trim(p_question), ''), 'What was the name of your first pet?'),
+        v_answer_hash,
+        now()
+    )
+    ON CONFLICT (user_id) DO UPDATE SET
+        question = EXCLUDED.question,
+        answer_hash = EXCLUDED.answer_hash,
+        updated_at = now();
+
+    RETURN jsonb_build_object('success', true);
+END;
+$$;
+
+-- 7. Grant execute permissions
 GRANT EXECUTE ON FUNCTION public.get_user_security_question(TEXT) TO anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.reset_password_with_security_question(TEXT, TEXT, TEXT) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.save_user_security_question(TEXT, TEXT) TO authenticated;
 
 -- ==============================================================================
 -- HOW TO FIX THE EMAIL TEMPLATE IN SUPABASE DASHBOARD:
