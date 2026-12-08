@@ -6,18 +6,20 @@ import {
   ScrollView,
   TextInput,
   TouchableOpacity,
-  Alert,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
-import { Colors, Spacing, BorderRadius, Shadows } from '@/constants/Theme';
+import { useTheme } from '@/context/ThemeContext';
+import { Spacing, BorderRadius, Shadows, Typography } from '@/constants/Theme';
 import { Header } from '@/components/Header';
 import { CategoryCard } from '@/components/CategoryCard';
+import { ThemeToggleSwitch } from '@/components/ThemeToggleSwitch';
 import { SERVICE_CATEGORIES } from '@/constants/Categories';
 
 export default function CustomerHomeScreen() {
   const router = useRouter();
+  const { colors, isDark } = useTheme();
   const [searchQuery, setSearchQuery] = useState('');
 
   const filteredCategories = SERVICE_CATEGORIES.filter((cat) =>
@@ -27,41 +29,49 @@ export default function CustomerHomeScreen() {
   );
 
   return (
-    <SafeAreaView style={styles.safeArea}>
+    <SafeAreaView style={[styles.safeArea, { backgroundColor: colors.background }]}>
       <Header />
       <ScrollView
         contentContainerStyle={styles.container}
         showsVerticalScrollIndicator={false}
       >
+        {/* Top Controls: Direct Theme Switch Toggle */}
+        <View style={styles.topControlRow}>
+          <Text style={[styles.welcomeGreeting, typography.headlineMedium, { color: colors.text }]}>
+            Find & Book Services
+          </Text>
+          <ThemeToggleSwitch />
+        </View>
+
         {/* Search Bar */}
-        <View style={styles.searchContainer}>
-          <Ionicons name="search" size={20} color={Colors.textSecondary} style={styles.searchIcon} />
+        <View style={[styles.searchContainer, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+          <Ionicons name="search" size={20} color={colors.textSecondary} style={styles.searchIcon} />
           <TextInput
             placeholder="Search plumber, electrician, carpenter..."
-            placeholderTextColor={Colors.textMuted}
+            placeholderTextColor={colors.textMuted}
             value={searchQuery}
             onChangeText={setSearchQuery}
-            style={styles.searchInput}
+            style={[styles.searchInput, typography.bodyMedium, { color: colors.text }]}
           />
           {Boolean(searchQuery) && (
             <TouchableOpacity onPress={() => setSearchQuery('')}>
-              <Ionicons name="close-circle" size={18} color={Colors.textMuted} />
+              <Ionicons name="close-circle" size={18} color={colors.textMuted} />
             </TouchableOpacity>
           )}
         </View>
 
         {/* Emergency / Fast Booking Banner */}
-        <View style={styles.promoBanner}>
+        <View style={[styles.promoBanner, { backgroundColor: isDark ? colors.surface : '#0F172A', borderColor: colors.border, borderWidth: isDark ? 1 : 0 }]}>
           <View style={styles.promoTextContainer}>
             <View style={styles.promoBadge}>
               <Text style={styles.promoBadgeText}>URGENT SERVICE</Text>
             </View>
             <Text style={styles.promoTitle}>Need an Emergency Fix?</Text>
-            <Text style={styles.promoSubtitle}>
+            <Text style={[styles.promoSubtitle, { color: isDark ? colors.textSecondary : '#94A3B8' }]}>
               Get a verified technician at your doorstep within 45 minutes in Rawalpindi, Islamabad, Lahore & Karachi.
             </Text>
             <TouchableOpacity
-              style={styles.promoButton}
+              style={[styles.promoButton, { backgroundColor: colors.accent }]}
               onPress={() => router.push('/(customer)/services')}
               activeOpacity={0.8}
             >
@@ -70,23 +80,23 @@ export default function CustomerHomeScreen() {
             </TouchableOpacity>
           </View>
           <View style={styles.promoIconBox}>
-            <Ionicons name="speedometer" size={48} color={Colors.accent} />
+            <Ionicons name="speedometer" size={48} color={colors.accent} />
           </View>
         </View>
 
         {/* Section Title */}
         <View style={styles.sectionHeader}>
-          <Text style={styles.sectionTitle}>Service Categories</Text>
+          <Text style={[styles.sectionTitle, typography.titleLarge, { color: colors.text }]}>Service Categories</Text>
           <TouchableOpacity onPress={() => router.push('/(customer)/services')}>
-            <Text style={styles.seeAllText}>View Catalog</Text>
+            <Text style={[styles.seeAllText, typography.labelLarge, { color: colors.primary }]}>View Catalog</Text>
           </TouchableOpacity>
         </View>
 
         {/* Categories List */}
         {filteredCategories.length === 0 ? (
           <View style={styles.noResults}>
-            <Ionicons name="search-outline" size={32} color={Colors.textMuted} />
-            <Text style={styles.noResultsText}>No services match your search.</Text>
+            <Ionicons name="search-outline" size={32} color={colors.textMuted} />
+            <Text style={[styles.noResultsText, typography.bodyMedium, { color: colors.textSecondary }]}>No services match your search.</Text>
           </View>
         ) : (
           filteredCategories.map((category) => (
@@ -104,23 +114,23 @@ export default function CustomerHomeScreen() {
         )}
 
         {/* Trust Badges */}
-        <View style={styles.trustSection}>
-          <Text style={styles.trustTitle}>The FixMate Guarantee</Text>
+        <View style={[styles.trustSection, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+          <Text style={[styles.trustTitle, typography.titleMedium, { color: colors.text }]}>The FixMate Guarantee</Text>
           <View style={styles.trustGrid}>
-            <View style={styles.trustItem}>
-              <Ionicons name="shield-checkmark" size={24} color={Colors.primary} />
-              <Text style={styles.trustItemTitle}>Background Checked</Text>
-              <Text style={styles.trustItemDesc}>100% verified CNIC & skill checks</Text>
+            <View style={[styles.trustItem, { backgroundColor: colors.background, borderColor: colors.border }]}>
+              <Ionicons name="shield-checkmark" size={24} color={colors.primary} />
+              <Text style={[styles.trustItemTitle, typography.labelLarge, { color: colors.text }]}>Background Checked</Text>
+              <Text style={[styles.trustItemDesc, typography.bodySmall, { color: colors.textSecondary }]}>100% verified CNIC & skill checks</Text>
             </View>
-            <View style={styles.trustItem}>
-              <Ionicons name="cash-outline" size={24} color={Colors.success} />
-              <Text style={styles.trustItemTitle}>Standard Pricing</Text>
-              <Text style={styles.trustItemDesc}>Pre-approved rate card, no haggling</Text>
+            <View style={[styles.trustItem, { backgroundColor: colors.background, borderColor: colors.border }]}>
+              <Ionicons name="cash-outline" size={24} color={colors.success} />
+              <Text style={[styles.trustItemTitle, typography.labelLarge, { color: colors.text }]}>Standard Pricing</Text>
+              <Text style={[styles.trustItemDesc, typography.bodySmall, { color: colors.textSecondary }]}>Pre-approved rate card, no haggling</Text>
             </View>
-            <View style={styles.trustItem}>
-              <Ionicons name="refresh-outline" size={24} color={Colors.warning} />
-              <Text style={styles.trustItemTitle}>7-Day Warranty</Text>
-              <Text style={styles.trustItemDesc}>Re-work guaranteed if not satisfied</Text>
+            <View style={[styles.trustItem, { backgroundColor: colors.background, borderColor: colors.border }]}>
+              <Ionicons name="refresh-outline" size={24} color={colors.warning} />
+              <Text style={[styles.trustItemTitle, typography.labelLarge, { color: colors.text }]}>7-Day Warranty</Text>
+              <Text style={[styles.trustItemDesc, typography.bodySmall, { color: colors.textSecondary }]}>Re-work guaranteed if not satisfied</Text>
             </View>
           </View>
         </View>
@@ -132,21 +142,28 @@ export default function CustomerHomeScreen() {
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: '#FFFFFF',
   },
   container: {
     padding: Spacing.md,
     paddingBottom: Spacing.xl,
   },
+  topControlRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: Spacing.md,
+  },
+  welcomeGreeting: {
+    fontSize: 20,
+    fontWeight: '800',
+  },
   searchContainer: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: Colors.background,
     borderRadius: BorderRadius.md,
     paddingHorizontal: Spacing.md,
     height: 48,
     borderWidth: 1,
-    borderColor: Colors.border,
     marginBottom: Spacing.md,
   },
   searchIcon: {
@@ -155,10 +172,8 @@ const styles = StyleSheet.create({
   searchInput: {
     flex: 1,
     fontSize: 14,
-    color: Colors.text,
   },
   promoBanner: {
-    backgroundColor: '#0F172A',
     borderRadius: BorderRadius.lg,
     padding: Spacing.md,
     flexDirection: 'row',
@@ -191,13 +206,11 @@ const styles = StyleSheet.create({
     marginBottom: 4,
   },
   promoSubtitle: {
-    color: '#94A3B8',
     fontSize: 12,
     lineHeight: 16,
     marginBottom: 10,
   },
   promoButton: {
-    backgroundColor: Colors.accent,
     paddingHorizontal: 12,
     paddingVertical: 6,
     borderRadius: BorderRadius.sm,
@@ -226,12 +239,10 @@ const styles = StyleSheet.create({
   sectionTitle: {
     fontSize: 18,
     fontWeight: '800',
-    color: Colors.text,
   },
   seeAllText: {
     fontSize: 13,
     fontWeight: '600',
-    color: Colors.primary,
   },
   noResults: {
     alignItems: 'center',
@@ -239,21 +250,17 @@ const styles = StyleSheet.create({
   },
   noResultsText: {
     fontSize: 14,
-    color: Colors.textSecondary,
     marginTop: 8,
   },
   trustSection: {
-    backgroundColor: Colors.background,
     borderRadius: BorderRadius.lg,
     padding: Spacing.md,
     marginTop: Spacing.md,
     borderWidth: 1,
-    borderColor: Colors.border,
   },
   trustTitle: {
     fontSize: 15,
     fontWeight: '700',
-    color: Colors.text,
     marginBottom: Spacing.md,
     textAlign: 'center',
   },
@@ -262,21 +269,17 @@ const styles = StyleSheet.create({
   },
   trustItem: {
     alignItems: 'center',
-    backgroundColor: '#FFFFFF',
     padding: Spacing.sm,
     borderRadius: BorderRadius.md,
     borderWidth: 1,
-    borderColor: Colors.border,
   },
   trustItemTitle: {
     fontSize: 13,
     fontWeight: '700',
-    color: Colors.text,
     marginTop: 4,
   },
   trustItemDesc: {
     fontSize: 11,
-    color: Colors.textSecondary,
     textAlign: 'center',
     marginTop: 2,
   },

@@ -50,35 +50,35 @@ const lightColors = {
 };
 
 const darkColors = {
-  primary: '#60A5FA',
-  primaryDark: '#1E3A8A',
-  primaryLight: '#93C5FD',
+  primary: '#3B82F6',
+  primaryDark: '#1D4ED8',
+  primaryLight: '#60A5FA',
   accent: '#38BDF8',
-  accentLight: '#0C4A6E',
-  success: '#34D399',
-  successLight: '#064E3B',
-  warning: '#FBBF24',
+  accentLight: '#0369A1',
+  success: '#10B981',
+  successLight: '#065F46',
+  warning: '#F59E0B',
   warningLight: '#78350F',
-  danger: '#F87171',
-  dangerLight: '#7F1D1D',
-  background: '#0F172A',
-  surface: '#1E293B',
-  card: '#1E293B',
-  text: '#F8FAFC',
-  textSecondary: '#94A3B8',
-  textMuted: '#64748B',
-  border: '#334155',
-  borderDark: '#475569',
-  divider: '#1E293B',
-  tint: '#60A5FA',
-  overlay: 'rgba(0, 0, 0, 0.7)',
-  inputBackground: '#1E293B',
-  inputBorder: '#334155',
-  modalBackdrop: 'rgba(0, 0, 0, 0.7)',
+  danger: '#EF4444',
+  dangerLight: '#991B1B',
+  background: '#090D16',
+  surface: '#111827',
+  card: '#1F2937',
+  text: '#F9FAFB',
+  textSecondary: '#9CA3AF',
+  textMuted: '#6B7280',
+  border: '#374151',
+  borderDark: '#4B5563',
+  divider: '#1F2937',
+  tint: '#3B82F6',
+  overlay: 'rgba(0, 0, 0, 0.8)',
+  inputBackground: '#1F2937',
+  inputBorder: '#374151',
+  modalBackdrop: 'rgba(0, 0, 0, 0.8)',
 };
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
-  const [mode, setModeState] = useState<ThemeMode>('system');
+  const [mode, setModeState] = useState<ThemeMode>('dark');
   const [isLoaded, setIsLoaded] = useState(false);
   const systemColorScheme = useRNColorScheme();
 
@@ -98,7 +98,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     loadTheme();
   }, []);
 
-  const resolvedColorScheme = mode === 'system' ? systemColorScheme : mode;
+  const resolvedColorScheme = mode === 'system' ? systemColorScheme || 'dark' : mode;
   const isDark = resolvedColorScheme === 'dark';
 
   const colors = useMemo(() => (isDark ? darkColors : lightColors), [isDark]);
