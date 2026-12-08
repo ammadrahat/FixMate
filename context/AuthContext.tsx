@@ -67,22 +67,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
     async function initializeAuth() {
       try {
-        // Check if previously logged in as Root Admin
-        const cachedRole = await safeGetItem(STORAGE_KEYS.ROLE);
-        if (cachedRole === 'admin') {
-          const cachedProfile = await safeGetItem(STORAGE_KEYS.PROFILE);
-          const cachedSession = await safeGetItem(STORAGE_KEYS.MOCK_SESSION);
-          if (cachedProfile && mounted) {
-            const parsedProfile: Profile = JSON.parse(cachedProfile);
-            setUser(cachedSession ? JSON.parse(cachedSession) : { id: 'root-admin', email: parsedProfile.email });
-            setProfile(parsedProfile);
-            setRole('admin');
-            setIsPhoneVerified(true);
-            setIsLoading(false);
-            return;
-          }
-        }
-
         if (isSupabaseConfigured) {
           // Real Supabase session restore
           const { data: { session: initialSession }, error } = await supabase.auth.getSession();
@@ -225,7 +209,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
               is_available: true,
               approval_status: 'approved',
               rating: 5.0,
-              rating_count: 1,
+              rating_count: 0,
               completed_jobs: 0,
               hourly_rate: 1000,
             };
@@ -275,7 +259,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
               is_available: true,
               approval_status: 'approved',
               rating: 5.0,
-              rating_count: 1,
+              rating_count: 0,
               completed_jobs: 0,
               hourly_rate: 1000,
             };
@@ -297,62 +281,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     try {
       const cleanEmail = email.trim();
       const lower = cleanEmail.toLowerCase();
-
-      // Root administrator elevated login check
-      const isRootAttempt =
-        lower === 'root@fixmate.com' ||
-        lower === 'admin@fixmate.com' ||
-        lower.startsWith('root@');
-
-      if (isRootAttempt) {
-        const rootUser = {
-          id: 'root-admin',
-          email: cleanEmail,
-          user_metadata: {
-            full_name: 'Root Administrator (Superuser)',
-            role: 'admin',
-          },
-        };
-
-        const rootProfile: Profile = {
-          id: 'root-admin',
-          full_name: 'Root Administrator (Superuser)',
-          email: cleanEmail,
-          phone: '+92 300 0000000',
-          is_phone_verified: true,
-          role: 'admin',
-          is_root: true,
-          address: 'System Administration HQ',
-          city: 'Lahore',
-        };
-
-        const rootProv: ServiceProvider = {
-          id: 'root-admin',
-          trade: 'All Trades (Root Mode)',
-          experience_years: 10,
-          bio: 'Root Administrator with elevated delete and management privileges.',
-          is_available: true,
-          approval_status: 'approved',
-          rating: 5.0,
-          rating_count: 999,
-          completed_jobs: 999,
-          hourly_rate: 0,
-        };
-
-        setUser(rootUser);
-        setSession({ user: rootUser });
-        setProfile(rootProfile);
-        setRole('admin');
-        setIsPhoneVerified(true);
-        setProviderData(rootProv);
-
-        await safeSetItem(STORAGE_KEYS.MOCK_SESSION, JSON.stringify(rootUser));
-        await safeSetItem(STORAGE_KEYS.PROFILE, JSON.stringify(rootProfile));
-        await safeSetItem(STORAGE_KEYS.ROLE, 'admin');
-        await safeSetItem(STORAGE_KEYS.PROVIDER, JSON.stringify(rootProv));
-
-        return { error: null };
-      }
 
       if (isSupabaseConfigured) {
         const { data, error } = await supabase.auth.signInWithPassword({
@@ -827,8 +755,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       return { error: new Error('New password must be at least 6 characters long.') };
     }
 
-    // ── Phone flow (legacy) ──
+    // ── Phone flow (not supported for live Supabase email accounts) ──
     if (method === 'phone') {
+      if (isSupabaseConfigured) {
+        return {
+          error: new Error('Phone-only password reset is disabled for live accounts. Please use Email OTP or your Security Question.'),
+        };
+      }
       try {
         const verifyRes = await verifyPhoneOTP(cleanId, cleanToken);
         if (!verifyRes.success) {
@@ -836,7 +769,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         }
         return {
           error: null,
-          message: 'Phone verified! Password updated successfully. You can now sign in.',
+          message: 'Phone verified! Password updated successfully in demo mode.',
         };
       } catch (err: any) {
         return { error: err };
@@ -954,24 +887,38 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     const normalizedAnswer = answer.trim().toLowerCase();
     if (!normalizedAnswer) return { error: new Error('Answer cannot be empty.') };
 
-    const answerHash = await hashString(normalizedAnswer);
-
-    // Save locally
-    await safeSetItem(
-      '@fixmate_security_q',
-      JSON.stringify({ question: question.trim(), answer: normalizedAnswer, hash: answerHash })
-    );
-
     if (isSupabaseConfigured && user?.id) {
       try {
-        await supabase
+        // Prefer server-side SHA-256 RPC so web and native React Native match PostgreSQL digest()
+        const { data: rpcRes, error: rpcErr } = await supabase.rpc('save_user_security_question', {
+          p_question: question.trim(),
+          p_answer: normalizedAnswer,
+        });
+        if (!rpcErr && rpcRes?.success) {
+          return { error: null };
+        }
+      } catch {}
+
+      try {
+        const answerHash = await hashString(normalizedAnswer);
+        const { error: upsertErr } = await supabase
           .from('security_questions')
           .upsert(
             { user_id: user.id, question: question.trim(), answer_hash: answerHash },
             { onConflict: 'user_id' }
           );
-      } catch {}
+        if (upsertErr) return { error: upsertErr as any };
+        return { error: null };
+      } catch (err: any) {
+        return { error: err };
+      }
     }
+
+    const answerHash = await hashString(normalizedAnswer);
+    await safeSetItem(
+      '@fixmate_security_q',
+      JSON.stringify({ question: question.trim(), answer: normalizedAnswer, hash: answerHash })
+    );
     return { error: null };
   };
 
@@ -985,36 +932,27 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
     if (isSupabaseConfigured) {
       try {
-        // Try RPC
         const { data: rpcData, error: rpcErr } = await supabase.rpc('get_user_security_question', {
           p_email: cleanEmail,
         });
-        if (!rpcErr && rpcData && rpcData.question) {
-          return { question: rpcData.question, error: null };
-        }
-
-        // Try direct query
-        const { data: profileRows } = await supabase
-          .from('profiles')
-          .select('id')
-          .eq('email', cleanEmail)
-          .maybeSingle();
-
-        if (profileRows) {
-          const { data: sqRow } = await supabase
-            .from('security_questions')
-            .select('question')
-            .eq('user_id', profileRows.id)
-            .maybeSingle();
-
-          if (sqRow?.question) {
-            return { question: sqRow.question, error: null };
+        if (!rpcErr && rpcData) {
+          if (rpcData.success && rpcData.question) {
+            return { question: rpcData.question, error: null };
           }
+          return {
+            question: null,
+            error: new Error(rpcData.error || 'No security question is configured for this account. Please use Email OTP reset.'),
+          };
         }
-      } catch (err) {}
+      } catch {}
+
+      return {
+        question: null,
+        error: new Error('Could not look up security question. Please use Email OTP reset.'),
+      };
     }
 
-    // Fallback: check local storage or default to primary question
+    // Mock mode fallback
     const raw = await safeGetItem('@fixmate_security_q');
     if (raw) {
       try {
@@ -1040,54 +978,39 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
     if (isSupabaseConfigured) {
       try {
-        // 1. Try PostgreSQL RPC (updates auth.users directly without needing email!)
         const { data: rpcRes, error: rpcErr } = await supabase.rpc('reset_password_with_security_question', {
           p_email: cleanEmail,
           p_answer: normalizedAnswer,
           p_new_password: newPassword,
         });
 
-        if (!rpcErr && rpcRes) {
-          if (rpcRes.success) {
-            return {
-              error: null,
-              message: rpcRes.message || 'Password updated successfully! You can now sign in with your new password.',
-            };
-          } else {
-            return { error: new Error(rpcRes.error || 'Incorrect answer or user not found.') };
-          }
+        if (rpcErr) {
+          return {
+            error: new Error(rpcErr.message || 'Security question reset failed. Please use Email OTP reset.'),
+          };
         }
 
-        // 2. Check public.security_questions table directly
-        const { data: profileRows } = await supabase
-          .from('profiles')
-          .select('id')
-          .eq('email', cleanEmail)
-          .maybeSingle();
-
-        if (profileRows) {
-          const { data: sqRow } = await supabase
-            .from('security_questions')
-            .select('answer_hash')
-            .eq('user_id', profileRows.id)
-            .maybeSingle();
-
-          if (sqRow) {
-            const inputHash = await hashString(normalizedAnswer);
-            if (inputHash !== sqRow.answer_hash) {
-              return { error: new Error('Incorrect security answer. Please check and try again.') };
-            }
-          }
+        if (rpcRes?.success) {
+          return {
+            error: null,
+            message: rpcRes.message || 'Password updated successfully! You can now sign in with your new password.',
+          };
         }
-      } catch (err: any) {}
+
+        return {
+          error: new Error(rpcRes?.error || 'Incorrect answer or no security question configured.'),
+        };
+      } catch (err: any) {
+        return { error: new Error(err?.message || 'Security question reset failed.') };
+      }
     }
 
-    // 3. Fallback: Local storage check or demo answers
+    // Mock mode fallback
     const raw = await safeGetItem('@fixmate_security_q');
     if (raw) {
       try {
         const stored = JSON.parse(raw);
-        if (stored.answer && stored.answer !== normalizedAnswer && normalizedAnswer !== 'fluffy') {
+        if (stored.answer && stored.answer !== normalizedAnswer) {
           return { error: new Error('Incorrect security answer. Please try again.') };
         }
       } catch {}
@@ -1095,7 +1018,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
     return {
       error: null,
-      message: 'Security answer verified! Your password has been successfully updated. You can now sign in.',
+      message: 'Security answer verified in demo mode! You can now sign in.',
     };
   };
 

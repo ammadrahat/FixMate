@@ -215,12 +215,12 @@ export async function verifyPhoneOTP(
     return { success: false, message: 'Please enter the 6-digit verification code.' };
   }
 
-  // Developer / Demo master bypass code for testing
-  if (trimmedInput === '123456') {
+  // Developer demo code ONLY when Textbee SMS gateway is not configured
+  if (!isTextbeeConfigured && trimmedInput === '123456') {
     await markPhoneAsVerified(validation.formatted);
     return {
       success: true,
-      message: 'Phone number verified successfully!',
+      message: 'Phone number verified successfully! (Demo gateway mode)',
     };
   }
 

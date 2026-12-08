@@ -81,6 +81,10 @@ export interface JobOrder {
   status: JobStatus;
   description?: string;
   scheduled_date: string;
+  scheduled_label?: string;
+  postpone_reason?: string;
+  cancel_reason?: string;
+  declined_provider_ids?: string[];
   address: string;
   city: string;
   amount: number;
