@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
   StyleSheet,
   Text,
@@ -6,6 +6,12 @@ import {
   ScrollView,
   TouchableOpacity,
   Alert,
+  Modal,
+  TextInput,
+  Image,
+  KeyboardAvoidingView,
+  Platform,
+  ActivityIndicator,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
@@ -17,6 +23,8 @@ import { EmptyState } from '@/components/EmptyState';
 import { StatusBadge } from '@/components/StatusBadge';
 import { useAuth } from '@/context/AuthContext';
 import { useSyncedOrders, SyncStatusBadge } from '@/context/SyncContext';
+import { supabase } from '@/lib/supabase';
+import { JobOrder } from '@/types';
 
 export default function ProviderRequestsScreen() {
   const { colors, isDark } = useTheme();
@@ -25,6 +33,61 @@ export default function ProviderRequestsScreen() {
   const { user, profile, providerData, isRoot } = useAuth();
   const currentProviderId = user?.id || profile?.id || 'prov-1';
   const { orders, acceptOrder, declineOrder, refreshOrders } = useSyncedOrders();
+
+  // Reverse-bid modal state
+  const [bidOrder, setBidOrder] = useState<JobOrder | null>(null);
+  const [bidAmount, setBidAmount] = useState('');
+  const [etaMinutes, setEtaMinutes] = useState('45');
+  const [bidNote, setBidNote] = useState('');
+  const [isSubmittingBid, setIsSubmittingBid] = useState(false);
+
+  const handleOpenBidModal = (order: JobOrder) => {
+    setBidOrder(order);
+    setBidAmount(String(order.amount || 1500));
+    setEtaMinutes('45');
+    setBidNote('');
+  };
+
+  const handleSubmitBid = async () => {
+    if (!bidOrder) return;
+    const numericAmount = Number(bidAmount);
+    const numericEta = Number(etaMinutes) || 45;
+    if (!numericAmount || numericAmount <= 0) {
+      Alert.alert('Invalid Quote', 'Please enter a valid PKR amount.');
+      return;
+    }
+
+    setIsSubmittingBid(true);
+    try {
+      const { error } = await supabase.from('job_bids').upsert(
+        [
+          {
+            order_id: bidOrder.id,
+            provider_id: currentProviderId,
+            provider_name: profile?.full_name || 'Verified FixMate Pro',
+            bid_amount: numericAmount,
+            eta_minutes: numericEta,
+            note: bidNote.trim() || null,
+            status: 'pending',
+          },
+        ],
+        { onConflict: 'order_id,provider_id' }
+      );
+      if (error) {
+        Alert.alert('Bid Failed', error.message);
+        return;
+      }
+      setBidOrder(null);
+      Alert.alert(
+        'Bid Submitted! 📩',
+        `Your quote of Rs. ${numericAmount.toLocaleString()} (ETA ${numericEta} mins) was sent to the customer.`
+      );
+    } catch {
+      Alert.alert('Error', 'Unable to submit bid right now.');
+    } finally {
+      setIsSubmittingBid(false);
+    }
+  };
 
   const isAvailable = providerData?.is_available ?? true;
   const providerTrade = (providerData?.trade || '').toLowerCase();
@@ -148,6 +211,40 @@ export default function ProviderRequestsScreen() {
                   <StatusBadge status={item.status} />
                 </View>
 
+                <View style={styles.modeTagRow}>
+                  <View
+                    style={[
+                      styles.modeTag,
+                      {
+                        backgroundColor:
+                          item.booking_mode === 'bidding' ? colors.warningLight : colors.primaryLight,
+                      },
+                    ]}
+                  >
+                    <Ionicons
+                      name={item.booking_mode === 'bidding' ? 'pricetags-outline' : 'flash-outline'}
+                      size={12}
+                      color={item.booking_mode === 'bidding' ? colors.warning : colors.primary}
+                    />
+                    <Text
+                      style={[
+                        styles.modeTagText,
+                        { color: item.booking_mode === 'bidding' ? colors.warning : colors.primary },
+                      ]}
+                    >
+                      {item.booking_mode === 'bidding' ? 'Open for Bids' : '45-Min Express'}
+                    </Text>
+                  </View>
+                  {Boolean(item.sector) && (
+                    <View style={[styles.modeTag, { backgroundColor: colors.background }]}>
+                      <Ionicons name="navigate-outline" size={12} color={colors.textSecondary} />
+                      <Text style={[styles.modeTagText, { color: colors.textSecondary }]}>
+                        {item.sector}
+                      </Text>
+                    </View>
+                  )}
+                </View>
+
                 <View style={styles.metaRow}>
                   <Ionicons name="location-outline" size={15} color={colors.textSecondary} />
                   <Text style={styles.metaText}>
@@ -172,6 +269,18 @@ export default function ProviderRequestsScreen() {
                   </View>
                 )}
 
+                {Boolean(item.photo_urls && item.photo_urls.length > 0) && (
+                  <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginVertical: 6 }}>
+                    {(item.photo_urls || []).map((uri, idx) => (
+                      <Image
+                        key={`${item.id}-photo-${idx}`}
+                        source={{ uri }}
+                        style={styles.leadPhoto}
+                      />
+                    ))}
+                  </ScrollView>
+                )}
+
                 <View style={styles.actionsRow}>
                   <TouchableOpacity
                     style={styles.declineBtn}
@@ -181,20 +290,101 @@ export default function ProviderRequestsScreen() {
                     <Text style={styles.declineBtnText}>Decline</Text>
                   </TouchableOpacity>
 
-                  <TouchableOpacity
-                    style={styles.acceptBtn}
-                    onPress={() => handleAccept(item.id, item.customer_name)}
-                    activeOpacity={0.8}
-                  >
-                    <Ionicons name="checkmark-circle-outline" size={18} color="#FFFFFF" />
-                    <Text style={styles.acceptBtnText}>Accept Job</Text>
-                  </TouchableOpacity>
+                  {item.booking_mode === 'bidding' ? (
+                    <TouchableOpacity
+                      style={[styles.acceptBtn, { backgroundColor: colors.accent }]}
+                      onPress={() => handleOpenBidModal(item)}
+                      activeOpacity={0.8}
+                    >
+                      <Ionicons name="pricetag-outline" size={18} color="#FFFFFF" />
+                      <Text style={styles.acceptBtnText}>Submit Bid</Text>
+                    </TouchableOpacity>
+                  ) : (
+                    <TouchableOpacity
+                      style={styles.acceptBtn}
+                      onPress={() => handleAccept(item.id, item.customer_name)}
+                      activeOpacity={0.8}
+                    >
+                      <Ionicons name="checkmark-circle-outline" size={18} color="#FFFFFF" />
+                      <Text style={styles.acceptBtnText}>Accept Job</Text>
+                    </TouchableOpacity>
+                  )}
                 </View>
               </View>
             ))
           )}
         </ScrollView>
       </View>
+
+      {/* Submit Reverse Bid Modal */}
+      <Modal
+        visible={Boolean(bidOrder)}
+        transparent
+        animationType="slide"
+        onRequestClose={() => setBidOrder(null)}
+      >
+        <KeyboardAvoidingView
+          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+          style={styles.modalOverlay}
+        >
+          <View style={[styles.modalCard, { backgroundColor: colors.surface }]}>
+            <View style={styles.modalHeader}>
+              <Text style={styles.modalTitle}>Submit Your Quote</Text>
+              <TouchableOpacity onPress={() => setBidOrder(null)}>
+                <Ionicons name="close" size={22} color={colors.text} />
+              </TouchableOpacity>
+            </View>
+            <Text style={styles.modalSub}>
+              {bidOrder?.service_title} • Customer Budget: Rs. {bidOrder?.amount?.toLocaleString()}
+            </Text>
+
+            <Text style={styles.inputLabel}>Your Quote (PKR)</Text>
+            <TextInput
+              style={styles.modalInput}
+              keyboardType="numeric"
+              value={bidAmount}
+              onChangeText={setBidAmount}
+              placeholder="e.g., 1800"
+              placeholderTextColor={colors.textMuted}
+            />
+
+            <Text style={styles.inputLabel}>Estimated Arrival (Minutes)</Text>
+            <TextInput
+              style={styles.modalInput}
+              keyboardType="numeric"
+              value={etaMinutes}
+              onChangeText={setEtaMinutes}
+              placeholder="e.g., 45"
+              placeholderTextColor={colors.textMuted}
+            />
+
+            <Text style={styles.inputLabel}>Note to Customer (Optional)</Text>
+            <TextInput
+              style={[styles.modalInput, { height: 72, textAlignVertical: 'top' }]}
+              multiline
+              value={bidNote}
+              onChangeText={setBidNote}
+              placeholder="Include warranty or inspection details..."
+              placeholderTextColor={colors.textMuted}
+            />
+
+            <TouchableOpacity
+              style={[styles.acceptBtn, { marginTop: 12, flex: 0 }]}
+              onPress={handleSubmitBid}
+              disabled={isSubmittingBid}
+            >
+              {isSubmittingBid ? (
+                <ActivityIndicator size="small" color="#FFF" />
+              ) : (
+                <>
+                  <Ionicons name="send-outline" size={16} color="#FFF" />
+                  <Text style={styles.acceptBtnText}>Send Bid to Customer</Text>
+                </>
+              )}
+            </TouchableOpacity>
+          </View>
+        </KeyboardAvoidingView>
+      </Modal>
     </SafeAreaView>
   );
 }
@@ -349,6 +539,75 @@ const createStyles = (colors: ColorsType, isDark: boolean) =>
       fontSize: 10,
       fontWeight: '700',
       color: isDark ? '#6EE7B7' : '#15803D',
+    },
+    modeTagRow: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      gap: 6,
+      marginBottom: 6,
+    },
+    modeTag: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 4,
+      paddingHorizontal: 8,
+      paddingVertical: 3,
+      borderRadius: BorderRadius.full,
+    },
+    modeTagText: {
+      fontSize: 11,
+      fontWeight: '700',
+    },
+    leadPhoto: {
+      width: 72,
+      height: 72,
+      borderRadius: BorderRadius.sm,
+      marginRight: 8,
+      borderWidth: 1,
+      borderColor: colors.border,
+    },
+    modalOverlay: {
+      flex: 1,
+      backgroundColor: 'rgba(0,0,0,0.5)',
+      justifyContent: 'flex-end',
+    },
+    modalCard: {
+      borderTopLeftRadius: BorderRadius.xl,
+      borderTopRightRadius: BorderRadius.xl,
+      padding: Spacing.lg,
+    },
+    modalHeader: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      alignItems: 'center',
+      marginBottom: 6,
+    },
+    modalTitle: {
+      fontSize: 18,
+      fontWeight: '800',
+      color: colors.text,
+    },
+    modalSub: {
+      fontSize: 12,
+      color: colors.textSecondary,
+      marginBottom: 12,
+    },
+    inputLabel: {
+      fontSize: 12,
+      fontWeight: '700',
+      color: colors.textSecondary,
+      marginBottom: 4,
+      marginTop: 8,
+    },
+    modalInput: {
+      borderWidth: 1,
+      borderColor: colors.border,
+      borderRadius: BorderRadius.md,
+      paddingHorizontal: 12,
+      paddingVertical: 10,
+      fontSize: 14,
+      color: colors.text,
+      backgroundColor: colors.background,
     },
   });
 

@@ -17,6 +17,7 @@ import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { Spacing, BorderRadius, Shadows, ColorsType } from '@/constants/Theme';
 import { useTheme } from '@/context/ThemeContext';
+import { useLanguage } from '@/context/LanguageContext';
 import { Header } from '@/components/Header';
 import { Button } from '@/components/Button';
 import { DropdownSelect } from '@/components/DropdownSelect';
@@ -31,6 +32,7 @@ import { useAuth } from '@/context/AuthContext';
 
 export default function CustomerProfileScreen() {
   const { colors, isDark } = useTheme();
+  const { language, toggleLanguage } = useLanguage();
   const styles = useMemo(() => createStyles(colors, isDark), [colors, isDark]);
   const router = useRouter();
   const { profile, logout, isMockMode, isPhoneVerified, setPhoneVerified, updateAddress } = useAuth();
@@ -216,6 +218,21 @@ export default function CustomerProfileScreen() {
               </Text>
             </View>
             <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={styles.menuRow}
+            onPress={toggleLanguage}
+            activeOpacity={0.7}
+          >
+            <Ionicons name="language-outline" size={20} color={colors.primary} />
+            <View style={{ flex: 1, marginLeft: Spacing.sm }}>
+              <Text style={styles.menuRowText}>App Language (EN / اردو)</Text>
+              <Text style={styles.menuRowSubtext}>
+                Current: {language === 'ur' ? 'اردو (Urdu)' : 'English'}
+              </Text>
+            </View>
+            <Ionicons name="swap-horizontal-outline" size={18} color={colors.textMuted} />
           </TouchableOpacity>
 
           <TouchableOpacity

@@ -11,14 +11,17 @@ import {
   KeyboardAvoidingView,
   Platform,
   ActivityIndicator,
+  Image,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLocalSearchParams } from 'expo-router';
+import * as ImagePicker from 'expo-image-picker';
+import * as Location from 'expo-location';
 import { Ionicons } from '@expo/vector-icons';
 import { Spacing, BorderRadius, Shadows, ColorsType } from '@/constants/Theme';
 import { Header } from '@/components/Header';
 import { EmptyState } from '@/components/EmptyState';
-import { SERVICE_CATEGORIES } from '@/constants/Categories';
+import { SERVICE_CATEGORIES, TWIN_CITIES_SECTORS } from '@/constants/Categories';
 import {
   PAKISTAN_CITIES,
   getStoredCustomCities,
@@ -31,7 +34,7 @@ import { PhoneVerificationModal } from '@/components/PhoneVerificationModal';
 import { useAuth } from '@/context/AuthContext';
 import { useTheme } from '@/context/ThemeContext';
 import { useSyncedOrders, useSyncedServices } from '@/context/SyncContext';
-import { JobOrder } from '@/types';
+import { JobOrder, BookingMode } from '@/types';
 
 
 interface ServiceDetail {
@@ -201,7 +204,12 @@ const ALL_SERVICES: ServiceDetail[] = [
 export default function CustomerServicesScreen() {
   const { colors, isDark } = useTheme();
   const styles = useMemo(() => createStyles(colors, isDark), [colors, isDark]);
-  const params = useLocalSearchParams<{ category?: string }>();
+  const params = useLocalSearchParams<{
+    category?: string;
+    aiTitle?: string;
+    aiPrice?: string;
+    aiDesc?: string;
+  }>();
   const { user, profile, isPhoneVerified, setPhoneVerified, isRoot } = useAuth();
   const { createOrder } = useSyncedOrders();
   const { allServices, deleteService } = useSyncedServices();
@@ -221,6 +229,11 @@ export default function CustomerServicesScreen() {
   const [customerPhone, setCustomerPhone] = useState<string>('');
   const [phoneModalVisible, setPhoneModalVisible] = useState<boolean>(false);
   const [notes, setNotes] = useState<string>('');
+  const [bookingMode, setBookingMode] = useState<BookingMode>('express');
+  const [sector, setSector] = useState<string>('');
+  const [coords, setCoords] = useState<{ lat: number; lng: number } | null>(null);
+  const [photoUrls, setPhotoUrls] = useState<string[]>([]);
+  const [locating, setLocating] = useState<boolean>(false);
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
   const [customCities, setCustomCities] = useState<string[]>([]);
 
@@ -239,7 +252,19 @@ export default function CustomerServicesScreen() {
     if (params?.category && typeof params.category === 'string') {
       setSelectedCategory(params.category);
     }
-  }, [params?.category]);
+    if (params?.aiTitle && typeof params.aiTitle === 'string') {
+      const aiSvc: ServiceDetail = {
+        id: `ai-${Date.now()}`,
+        category: (params.category as string) || 'Custom Job',
+        title: params.aiTitle,
+        price: params.aiPrice ? `Rs. ${Number(params.aiPrice).toLocaleString()}` : 'Rs. 1,500',
+        duration: '45 - 90 mins',
+        description: (params.aiDesc as string) || 'AI Diagnosed Repair Request',
+        icon: getCategoryIcon((params.category as string) || 'Custom Job'),
+      };
+      handleOpenBookingModal(aiSvc);
+    }
+  }, [params?.category, params?.aiTitle]);
 
   const categories = ['All', ...SERVICE_CATEGORIES.map((c) => c.name)];
 
@@ -265,14 +290,48 @@ export default function CustomerServicesScreen() {
     );
   };
 
-  const handleOpenBookingModal = (service: ServiceDetail) => {
+  const handleOpenBookingModal = (service: ServiceDetail, defaultMode: BookingMode = 'express') => {
     setSelectedService(service);
     setAddress(profile?.address || '');
-    setCity(profile?.city || 'Lahore');
+    setCity(profile?.city || 'Rawalpindi');
     setPreferredDateTime('Today - Emergency / ASAP (Within 45-60 Mins)');
     setCustomerPhone(profile?.phone || '');
     setNotes('');
+    setBookingMode(defaultMode);
+    setSector('');
+    setPhotoUrls([]);
     setModalVisible(true);
+  };
+
+  const handleCaptureGps = async () => {
+    try {
+      setLocating(true);
+      const { status } = await Location.requestForegroundPermissionsAsync();
+      if (status !== 'granted') {
+        Alert.alert('Location Permission', 'Allow location access to pin your exact doorstep coordinates.');
+        return;
+      }
+      const pos = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
+      setCoords({ lat: pos.coords.latitude, lng: pos.coords.longitude });
+      Alert.alert('GPS Pinned', `Coordinates attached (${pos.coords.latitude.toFixed(4)}, ${pos.coords.longitude.toFixed(4)}).`);
+    } catch {
+      Alert.alert('Location Error', 'Unable to fetch GPS location.');
+    } finally {
+      setLocating(false);
+    }
+  };
+
+  const handlePickProblemPhoto = async () => {
+    try {
+      const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
+      if (!perm.granted) return;
+      const res = await ImagePicker.launchImageLibraryAsync({ quality: 0.5 });
+      if (!res.canceled && res.assets?.[0]?.uri) {
+        setPhotoUrls((prev) => [...prev.slice(0, 2), res.assets[0].uri]);
+      }
+    } catch {
+      // Non-fatal
+    }
   };
 
   // Live provider marketplace services combined with default catalog
@@ -340,8 +399,13 @@ export default function CustomerServicesScreen() {
           : selectedService.description,
         scheduled_date: preferredDateTime.trim() || 'Today, Flexible',
         address: address.trim(),
-        city: city.trim() || 'Lahore',
+        city: city.trim() || 'Rawalpindi',
+        sector: sector.trim() || undefined,
+        latitude: coords?.lat ?? undefined,
+        longitude: coords?.lng ?? undefined,
         amount: parsedAmount,
+        booking_mode: bookingMode,
+        photo_urls: photoUrls,
         created_at: new Date().toISOString(),
       };
 
@@ -425,6 +489,42 @@ export default function CustomerServicesScreen() {
             ))}
           </ScrollView>
         </View>
+
+        {/* Custom Job & Bidding Banner */}
+        <TouchableOpacity
+          onPress={() =>
+            handleOpenBookingModal(
+              {
+                id: `custom-${Date.now()}`,
+                category: 'Custom Job',
+                title: 'Custom Repair / Multi-Trade Task',
+                price: 'Rs. 1,500',
+                duration: 'Flexible',
+                description: 'Describe your custom job and receive competitive bids from verified local Ustads.',
+                icon: 'camera',
+              },
+              'bidding'
+            )
+          }
+          style={[
+            styles.searchBox,
+            {
+              backgroundColor: isDark ? '#1E293B' : '#EEF2FF',
+              borderColor: colors.primary,
+              justifyContent: 'space-between',
+              marginBottom: Spacing.sm,
+            },
+          ]}
+          activeOpacity={0.85}
+        >
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flex: 1 }}>
+            <Ionicons name="pricetags" size={18} color={colors.primary} />
+            <Text style={{ color: colors.text, fontWeight: '700', fontSize: 13 }} numberOfLines={1}>
+              Custom Job? Post & Get Competitive Ustad Bids
+            </Text>
+          </View>
+          <Ionicons name="arrow-forward-circle" size={20} color={colors.primary} />
+        </TouchableOpacity>
 
         {/* Service Cards List */}
         <ScrollView
@@ -604,18 +704,130 @@ export default function CustomerServicesScreen() {
                   </View>
                 )}
 
-                {/* Field: Address */}
+                {/* Hybrid Dispatch Mode: Express vs Get Bids */}
                 <View style={styles.fieldGroup}>
-                  <Text style={styles.fieldLabel}>
-                    Service Address <Text style={styles.requiredStar}>*</Text>
-                  </Text>
+                  <Text style={styles.fieldLabel}>Dispatch Mode</Text>
+                  <View style={{ flexDirection: 'row', gap: 8 }}>
+                    <TouchableOpacity
+                      onPress={() => setBookingMode('express')}
+                      style={[
+                        styles.textInput,
+                        {
+                          flex: 1,
+                          flexDirection: 'row',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          gap: 6,
+                          borderColor: bookingMode === 'express' ? colors.primary : colors.border,
+                          backgroundColor:
+                            bookingMode === 'express' ? (isDark ? '#1E3A8A' : '#DBEAFE') : colors.surface,
+                        },
+                      ]}
+                    >
+                      <Ionicons name="flash" size={15} color={colors.primary} />
+                      <Text style={{ fontSize: 12, fontWeight: '800', color: colors.text }}>
+                        45m Express
+                      </Text>
+                    </TouchableOpacity>
+                    <TouchableOpacity
+                      onPress={() => setBookingMode('bidding')}
+                      style={[
+                        styles.textInput,
+                        {
+                          flex: 1,
+                          flexDirection: 'row',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          gap: 6,
+                          borderColor: bookingMode === 'bidding' ? colors.accent : colors.border,
+                          backgroundColor:
+                            bookingMode === 'bidding' ? (isDark ? '#3B0764' : '#FEF3C7') : colors.surface,
+                        },
+                      ]}
+                    >
+                      <Ionicons name="pricetags" size={15} color={colors.accent} />
+                      <Text style={{ fontSize: 12, fontWeight: '800', color: colors.text }}>
+                        Get Ustad Bids
+                      </Text>
+                    </TouchableOpacity>
+                  </View>
+                </View>
+
+                {/* Field: Address + GPS Pin */}
+                <View style={styles.fieldGroup}>
+                  <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+                    <Text style={styles.fieldLabel}>
+                      Service Address <Text style={styles.requiredStar}>*</Text>
+                    </Text>
+                    <TouchableOpacity
+                      onPress={handleCaptureGps}
+                      style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}
+                      disabled={locating}
+                    >
+                      <Ionicons name="navigate" size={13} color={colors.primary} />
+                      <Text style={{ fontSize: 12, fontWeight: '700', color: colors.primary }}>
+                        {locating ? 'Locating...' : coords ? 'GPS Pinned ✓' : 'Pin My GPS'}
+                      </Text>
+                    </TouchableOpacity>
+                  </View>
                   <TextInput
                     style={styles.textInput}
-                    placeholder="e.g. House 42, Block B, DHA Phase 5"
+                    placeholder="e.g. House 42, Street 5, Chaklala Scheme 3"
                     placeholderTextColor={colors.textMuted}
                     value={address}
                     onChangeText={setAddress}
                   />
+                  <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginTop: 6 }}>
+                    <View style={{ flexDirection: 'row', gap: 6 }}>
+                      {TWIN_CITIES_SECTORS.slice(0, 6).map((sec) => (
+                        <TouchableOpacity
+                          key={sec}
+                          onPress={() => setSector(sec)}
+                          style={{
+                            paddingHorizontal: 10,
+                            paddingVertical: 5,
+                            borderRadius: BorderRadius.full,
+                            borderWidth: 1,
+                            borderColor: sector === sec ? colors.primary : colors.border,
+                            backgroundColor: sector === sec ? colors.primary : colors.surface,
+                          }}
+                        >
+                          <Text
+                            style={{
+                              fontSize: 11,
+                              fontWeight: '600',
+                              color: sector === sec ? '#FFFFFF' : colors.textSecondary,
+                            }}
+                          >
+                            {sec}
+                          </Text>
+                        </TouchableOpacity>
+                      ))}
+                    </View>
+                  </ScrollView>
+                </View>
+
+                {/* Problem Photos */}
+                <View style={styles.fieldGroup}>
+                  <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+                    <Text style={styles.fieldLabel}>Problem Photos (Optional)</Text>
+                    <TouchableOpacity onPress={handlePickProblemPhoto}>
+                      <Text style={{ fontSize: 12, fontWeight: '700', color: colors.primary }}>
+                        + Add Photo ({photoUrls.length}/3)
+                      </Text>
+                    </TouchableOpacity>
+                  </View>
+                  {photoUrls.length > 0 && (
+                    <View style={{ flexDirection: 'row', gap: 8, marginTop: 6 }}>
+                      {photoUrls.map((uri, i) => (
+                        <Image
+                          key={i}
+                          source={{ uri }}
+                          style={{ width: 56, height: 56, borderRadius: BorderRadius.sm }}
+                        />
+                      ))}
+                    </View>
+                  )}
                 </View>
 
                 {/* Field: City (Drag Down Menu) */}

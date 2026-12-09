@@ -121,7 +121,15 @@ function toDbOrderPayload(order: JobOrder) {
     declined_provider_ids: order.declined_provider_ids || [],
     address: order.address,
     city: order.city,
+    sector: order.sector || null,
+    latitude: order.latitude ?? null,
+    longitude: order.longitude ?? null,
     amount: Number(order.amount) || 1000,
+    booking_mode: order.booking_mode || 'express',
+    photo_urls: order.photo_urls || [],
+    start_otp: order.start_otp || null,
+    before_photo_url: order.before_photo_url || null,
+    after_photo_url: order.after_photo_url || null,
     created_at: order.created_at || new Date().toISOString(),
   };
 }
@@ -146,7 +154,18 @@ function fromDbOrderRow(row: any): JobOrder {
     declined_provider_ids: Array.isArray(row.declined_provider_ids) ? row.declined_provider_ids : [],
     address: row.address,
     city: row.city,
+    sector: row.sector || undefined,
+    latitude: row.latitude ?? undefined,
+    longitude: row.longitude ?? undefined,
     amount: Number(row.amount) || 0,
+    booking_mode: row.booking_mode || 'express',
+    photo_urls: Array.isArray(row.photo_urls) ? row.photo_urls : [],
+    start_otp: row.start_otp || undefined,
+    otp_verified_at: row.otp_verified_at || undefined,
+    before_photo_url: row.before_photo_url || undefined,
+    after_photo_url: row.after_photo_url || undefined,
+    warranty_expires_at: row.warranty_expires_at || undefined,
+    customer_rating: row.customer_rating ?? undefined,
     created_at: row.created_at,
   };
 }
@@ -223,7 +242,7 @@ export interface SyncContextType {
   postponeOrder: (orderId: string, newDate: string, reason?: string) => Promise<{ success: boolean; isOffline: boolean }>;
   acceptOrder: (orderId: string, providerId?: string, providerName?: string) => Promise<{ success: boolean; isOffline: boolean }>;
   declineOrder: (orderId: string, providerId?: string) => Promise<{ success: boolean; isOffline: boolean }>;
-  completeOrder: (orderId: string) => Promise<{ success: boolean; isOffline: boolean }>;
+  completeOrder: (orderId: string, afterPhotoUrl?: string) => Promise<{ success: boolean; isOffline: boolean }>;
   createService: (serviceData: Partial<ProviderService>) => Promise<{ success: boolean; service: ProviderService; isOffline: boolean }>;
   toggleService: (serviceId: string, requesterId?: string) => Promise<{ success: boolean; isOffline: boolean }>;
   deleteService: (serviceId: string, requesterId?: string) => Promise<{ success: boolean; isOffline: boolean }>;
@@ -707,7 +726,12 @@ export function SyncProvider({
         scheduled_label: chosenDate,
         address: orderData.address || 'Standard Address',
         city: orderData.city || 'Rawalpindi',
+        sector: orderData.sector || undefined,
+        latitude: orderData.latitude ?? undefined,
+        longitude: orderData.longitude ?? undefined,
         amount: orderData.amount || 1000,
+        booking_mode: orderData.booking_mode || 'express',
+        photo_urls: orderData.photo_urls || [],
         declined_provider_ids: [],
         created_at: orderData.created_at || now,
       };
@@ -972,10 +996,18 @@ export function SyncProvider({
   );
 
   const completeOrder = useCallback(
-    async (orderId: string): Promise<{ success: boolean; isOffline: boolean }> => {
+    async (orderId: string, afterPhotoUrl?: string): Promise<{ success: boolean; isOffline: boolean }> => {
+      const warrantyExpiry = new Date(Date.now() + 15 * 24 * 60 * 60 * 1000).toISOString();
       const currentOrders = await loadOrdersFromCache();
       const updatedOrders = currentOrders.map((ord) =>
-        ord.id === orderId ? { ...ord, status: 'completed' as JobStatus } : ord
+        ord.id === orderId
+          ? {
+              ...ord,
+              status: 'completed' as JobStatus,
+              after_photo_url: afterPhotoUrl || ord.after_photo_url,
+              warranty_expires_at: ord.warranty_expires_at || warrantyExpiry,
+            }
+          : ord
       );
       await saveOrdersToCache(updatedOrders);
 
@@ -984,6 +1016,7 @@ export function SyncProvider({
         try {
           const { data: rpcRes, error } = await supabase.rpc('complete_job_order', {
             p_order_id: orderId,
+            p_after_photo_url: afterPhotoUrl || null,
           });
           if (!error && rpcRes?.success !== false) {
             isOffline = false;

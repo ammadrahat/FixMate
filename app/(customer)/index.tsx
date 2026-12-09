@@ -11,15 +11,22 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '@/context/ThemeContext';
+import { useAuth } from '@/context/AuthContext';
+import { useLanguage } from '@/context/LanguageContext';
 import { Spacing, BorderRadius, Shadows } from '@/constants/Theme';
 import { Header } from '@/components/Header';
 import { CategoryCard } from '@/components/CategoryCard';
+import { AIDiagnoseModal } from '@/components/AIDiagnoseModal';
 import { SERVICE_CATEGORIES } from '@/constants/Categories';
+import { AIDiagnosisResult } from '@/types';
 
 export default function CustomerHomeScreen() {
   const router = useRouter();
   const { colors, isDark, typography } = useTheme();
+  const { profile } = useAuth();
+  const { language, toggleLanguage, t } = useLanguage();
   const [searchQuery, setSearchQuery] = useState('');
+  const [aiModalVisible, setAiModalVisible] = useState(false);
 
   const filteredCategories = SERVICE_CATEGORIES.filter((cat) =>
     cat.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -34,28 +41,44 @@ export default function CustomerHomeScreen() {
         contentContainerStyle={styles.container}
         showsVerticalScrollIndicator={false}
       >
-        {/* Page Heading */}
+        {/* Page Heading + Language Toggle */}
         <View style={styles.topControlRow}>
           <Text style={[styles.welcomeGreeting, typography.headlineMedium, { color: colors.text }]}>
-            Find & Book Services
+            {t('findAndBook')}
           </Text>
+          <TouchableOpacity
+            onPress={toggleLanguage}
+            style={[styles.langPill, { backgroundColor: colors.surface, borderColor: colors.border }]}
+          >
+            <Ionicons name="language" size={14} color={colors.primary} />
+            <Text style={[styles.langPillText, { color: colors.text }]}>
+              {language === 'en' ? 'اردو' : 'EN'}
+            </Text>
+          </TouchableOpacity>
         </View>
 
-        {/* Search Bar */}
+        {/* Search Bar + AI Snap CTA */}
         <View style={[styles.searchContainer, { backgroundColor: colors.surface, borderColor: colors.border }]}>
           <Ionicons name="search" size={20} color={colors.textSecondary} style={styles.searchIcon} />
           <TextInput
-            placeholder="Search plumber, electrician, carpenter..."
+            placeholder="Search plumber, AC, geyser, carpenter..."
             placeholderTextColor={colors.textMuted}
             value={searchQuery}
             onChangeText={setSearchQuery}
             style={[styles.searchInput, typography.bodyMedium, { color: colors.text }]}
           />
           {Boolean(searchQuery) && (
-            <TouchableOpacity onPress={() => setSearchQuery('')}>
+            <TouchableOpacity onPress={() => setSearchQuery('')} style={{ marginRight: 6 }}>
               <Ionicons name="close-circle" size={18} color={colors.textMuted} />
             </TouchableOpacity>
           )}
+          <TouchableOpacity
+            onPress={() => setAiModalVisible(true)}
+            style={[styles.aiChip, { backgroundColor: colors.primary }]}
+          >
+            <Ionicons name="sparkles" size={13} color="#FFFFFF" />
+            <Text style={styles.aiChipText}>{t('aiDiagnose')}</Text>
+          </TouchableOpacity>
         </View>
 
         {/* Emergency / Fast Booking Banner */}
@@ -64,16 +87,16 @@ export default function CustomerHomeScreen() {
             <View style={styles.promoBadge}>
               <Text style={styles.promoBadgeText}>URGENT SERVICE</Text>
             </View>
-            <Text style={styles.promoTitle}>Need an Emergency Fix?</Text>
+            <Text style={styles.promoTitle}>{t('urgentTitle')}</Text>
             <Text style={[styles.promoSubtitle, { color: isDark ? colors.textSecondary : '#94A3B8' }]}>
-              Get a verified technician at your doorstep within 45 minutes in Rawalpindi, Islamabad, Lahore & Karachi.
+              {t('urgentSubtitle')}
             </Text>
             <TouchableOpacity
               style={[styles.promoButton, { backgroundColor: colors.accent }]}
               onPress={() => router.push('/(customer)/services')}
               activeOpacity={0.8}
             >
-              <Text style={styles.promoButtonText}>Book Fast Fix</Text>
+              <Text style={styles.promoButtonText}>{t('bookFastFix')}</Text>
               <Ionicons name="arrow-forward" size={14} color="#FFFFFF" />
             </TouchableOpacity>
           </View>
@@ -84,9 +107,9 @@ export default function CustomerHomeScreen() {
 
         {/* Section Title */}
         <View style={styles.sectionHeader}>
-          <Text style={[styles.sectionTitle, typography.titleLarge, { color: colors.text }]}>Service Categories</Text>
+          <Text style={[styles.sectionTitle, typography.titleLarge, { color: colors.text }]}>{t('serviceCategories')}</Text>
           <TouchableOpacity onPress={() => router.push('/(customer)/services')}>
-            <Text style={[styles.seeAllText, typography.labelLarge, { color: colors.primary }]}>View Catalog</Text>
+            <Text style={[styles.seeAllText, typography.labelLarge, { color: colors.primary }]}>{t('viewCatalog')}</Text>
           </TouchableOpacity>
         </View>
 
@@ -127,12 +150,29 @@ export default function CustomerHomeScreen() {
             </View>
             <View style={[styles.trustItem, { backgroundColor: colors.background, borderColor: colors.border }]}>
               <Ionicons name="refresh-outline" size={24} color={colors.warning} />
-              <Text style={[styles.trustItemTitle, typography.labelLarge, { color: colors.text }]}>7-Day Warranty</Text>
-              <Text style={[styles.trustItemDesc, typography.bodySmall, { color: colors.textSecondary }]}>Re-work guaranteed if not satisfied</Text>
+              <Text style={[styles.trustItemTitle, typography.labelLarge, { color: colors.text }]}>15-Day Warranty</Text>
+              <Text style={[styles.trustItemDesc, typography.bodySmall, { color: colors.textSecondary }]}>Before/After proof + free rework guarantee</Text>
             </View>
           </View>
         </View>
       </ScrollView>
+
+      <AIDiagnoseModal
+        visible={aiModalVisible}
+        onClose={() => setAiModalVisible(false)}
+        city={profile?.city || 'Rawalpindi'}
+        onBookDiagnosis={(diag: AIDiagnosisResult, desc: string) => {
+          router.push({
+            pathname: '/(customer)/services',
+            params: {
+              category: diag.category,
+              aiTitle: diag.suggestedTitle,
+              aiPrice: String(Math.round((diag.minPricePkr + diag.maxPricePkr) / 2)),
+              aiDesc: desc || `AI Estimated Part: ${diag.likelyPart}`,
+            },
+          });
+        }}
+      />
     </SafeAreaView>
   );
 }
@@ -153,6 +193,32 @@ const styles = StyleSheet.create({
   },
   welcomeGreeting: {
     fontSize: 20,
+    fontWeight: '800',
+  },
+  langPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: BorderRadius.full,
+    borderWidth: 1,
+  },
+  langPillText: {
+    fontSize: 12,
+    fontWeight: '700',
+  },
+  aiChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: BorderRadius.sm,
+  },
+  aiChipText: {
+    color: '#FFFFFF',
+    fontSize: 11,
     fontWeight: '800',
   },
   searchContainer: {

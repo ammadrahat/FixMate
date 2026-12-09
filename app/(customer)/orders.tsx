@@ -24,7 +24,9 @@ import { DropdownSelect } from '@/components/DropdownSelect';
 import { getBookingDateOptions } from '@/constants/BookingDates';
 import { useAuth } from '@/context/AuthContext';
 import { useSyncedOrders, SyncStatusBadge } from '@/context/SyncContext';
-import { JobOrder } from '@/types';
+import { JobChatModal } from '@/components/JobChatModal';
+import { supabase } from '@/lib/supabase';
+import { JobOrder, JobBid, JobPartsRequest } from '@/types';
 
 
 type TabKey = 'active' | 'postponed' | 'completed' | 'cancelled';
@@ -76,10 +78,20 @@ export default function CustomerOrdersScreen() {
     cancelOrder,
     postponeOrder,
     createOrder,
+    refreshOrders,
     isLoading,
   } = useSyncedOrders(currentCustomerId);
 
   const [activeTab, setActiveTab] = useState<TabKey>('active');
+  const [bidsByOrder, setBidsByOrder] = useState<Record<string, JobBid[]>>({});
+  const [partsByOrder, setPartsByOrder] = useState<Record<string, JobPartsRequest[]>>({});
+  const [chatOrder, setChatOrder] = useState<JobOrder | null>(null);
+  const [bidsModalOrder, setBidsModalOrder] = useState<JobOrder | null>(null);
+  const [reviewOrder, setReviewOrder] = useState<JobOrder | null>(null);
+  const [reviewRating, setReviewRating] = useState<number>(5);
+  const [reviewComment, setReviewComment] = useState<string>('');
+  const [warrantyOrder, setWarrantyOrder] = useState<JobOrder | null>(null);
+  const [warrantyReason, setWarrantyReason] = useState<string>('');
 
   // Postpone modal state
   const [modalVisible, setModalVisible] = useState(false);
@@ -105,6 +117,121 @@ export default function CustomerOrdersScreen() {
       })();
     }
   }, [isMockMode, isLoading, syncedOrders.length, createOrder, currentCustomerId]);
+
+  useEffect(() => {
+    if (!currentCustomerId || syncedOrders.length === 0) return;
+    const orderIds = syncedOrders.map((o) => o.id).filter((id) => id.length > 20);
+    if (orderIds.length === 0) return;
+
+    (async () => {
+      try {
+        const [{ data: bids }, { data: parts }] = await Promise.all([
+          supabase.from('job_bids').select('*').in('order_id', orderIds),
+          supabase.from('job_parts_requests').select('*').in('order_id', orderIds),
+        ]);
+        if (bids) {
+          const grouped: Record<string, JobBid[]> = {};
+          (bids as JobBid[]).forEach((b) => {
+            grouped[b.order_id] = [...(grouped[b.order_id] || []), b];
+          });
+          setBidsByOrder(grouped);
+        }
+        if (parts) {
+          const groupedParts: Record<string, JobPartsRequest[]> = {};
+          (parts as JobPartsRequest[]).forEach((p) => {
+            groupedParts[p.order_id] = [...(groupedParts[p.order_id] || []), p];
+          });
+          setPartsByOrder(groupedParts);
+        }
+      } catch {
+        // Non-fatal in offline mode
+      }
+    })();
+  }, [currentCustomerId, syncedOrders]);
+
+  const handleAcceptBid = async (bid: JobBid) => {
+    try {
+      const { data, error } = await supabase.rpc('accept_job_bid', { p_bid_id: bid.id });
+      if (error || data?.success === false) {
+        Alert.alert('Bid Error', error?.message || data?.error || 'Could not accept bid.');
+        return;
+      }
+      setBidsModalOrder(null);
+      await refreshOrders();
+      Alert.alert('Bid Accepted!', `${bid.provider_name} is assigned at Rs. ${bid.bid_amount.toLocaleString()}.`);
+    } catch {
+      Alert.alert('Error', 'Failed to accept bid.');
+    }
+  };
+
+  const handleRespondParts = async (reqId: string, decision: 'approved' | 'rejected') => {
+    try {
+      const { data, error } = await supabase.rpc('respond_parts_request', {
+        p_request_id: reqId,
+        p_decision: decision,
+      });
+      if (error || data?.success === false) {
+        Alert.alert('Error', error?.message || data?.error || 'Failed to update parts request.');
+        return;
+      }
+      await refreshOrders();
+      Alert.alert(
+        decision === 'approved' ? 'Part Approved' : 'Part Rejected',
+        decision === 'approved'
+          ? 'The approved spare-part cost has been added to your order total.'
+          : 'You rejected this spare-part quote.'
+      );
+    } catch {
+      Alert.alert('Error', 'Unable to respond right now.');
+    }
+  };
+
+  const handleSubmitReview = async () => {
+    if (!reviewOrder) return;
+    try {
+      const { data, error } = await supabase.rpc('submit_job_review', {
+        p_order_id: reviewOrder.id,
+        p_rating: reviewRating,
+        p_comment: reviewComment.trim() || null,
+      });
+      if (error || data?.success === false) {
+        Alert.alert('Review Error', error?.message || data?.error || 'Could not submit review.');
+        return;
+      }
+      setReviewOrder(null);
+      setReviewComment('');
+      await refreshOrders();
+      Alert.alert('Thank You!', 'Your rating has been saved and updated on the Ustad’s profile.');
+    } catch {
+      Alert.alert('Error', 'Failed to submit review.');
+    }
+  };
+
+  const handleSubmitWarrantyClaim = async () => {
+    if (!warrantyOrder || !warrantyReason.trim()) {
+      Alert.alert('Required', 'Please describe the recurring issue for your 15-day warranty claim.');
+      return;
+    }
+    try {
+      const { error } = await supabase.from('warranty_claims').insert([
+        {
+          order_id: warrantyOrder.id,
+          customer_id: currentCustomerId,
+          provider_id: warrantyOrder.provider_id || null,
+          reason: warrantyReason.trim(),
+        },
+      ]);
+      if (error) {
+        Alert.alert('Claim Error', error.message);
+        return;
+      }
+      setWarrantyOrder(null);
+      setWarrantyReason('');
+      Alert.alert('Warranty Claim Filed', 'Your 15-day free rework request has been logged.');
+    } catch {
+      Alert.alert('Error', 'Unable to file warranty claim.');
+    }
+  };
 
   const orders = syncedOrders;
 
@@ -367,6 +494,112 @@ export default function CustomerOrdersScreen() {
                     </View>
                   )}
 
+                  {/* 5-Step Progress Stepper */}
+                  {order.status !== 'cancelled' && (
+                    <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 8, marginBottom: 6, gap: 4 }}>
+                      {(['pending', 'accepted', 'in_progress', 'completed'] as const).map((step, idx) => {
+                        const orderIdx =
+                          order.status === 'pending' || order.status === 'postponed'
+                            ? 0
+                            : order.status === 'accepted'
+                            ? 1
+                            : order.status === 'in_progress'
+                            ? 2
+                            : 3;
+                        const reached = idx <= orderIdx;
+                        return (
+                          <View
+                            key={step}
+                            style={{
+                              flex: 1,
+                              height: 4,
+                              borderRadius: 2,
+                              backgroundColor: reached ? colors.primary : colors.border,
+                            }}
+                          />
+                        );
+                      })}
+                    </View>
+                  )}
+
+                  {/* Start OTP Banner */}
+                  {order.status === 'accepted' && order.start_otp && (
+                    <View
+                      style={{
+                        backgroundColor: isDark ? '#1E3A8A' : '#EFF6FF',
+                        paddingHorizontal: 10,
+                        paddingVertical: 6,
+                        borderRadius: BorderRadius.sm,
+                        marginBottom: 6,
+                        flexDirection: 'row',
+                        justifyContent: 'space-between',
+                        alignItems: 'center',
+                      }}
+                    >
+                      <Text style={{ fontSize: 12, fontWeight: '700', color: isDark ? '#BFDBFE' : '#1E40AF' }}>
+                        Doorstep Start OTP
+                      </Text>
+                      <Text style={{ fontSize: 15, fontWeight: '900', letterSpacing: 2, color: isDark ? '#FFFFFF' : '#1D4ED8' }}>
+                        {order.start_otp}
+                      </Text>
+                    </View>
+                  )}
+
+                  {/* Incoming Bids Banner */}
+                  {order.status === 'pending' && (bidsByOrder[order.id]?.length || 0) > 0 && (
+                    <TouchableOpacity
+                      onPress={() => setBidsModalOrder(order)}
+                      style={{
+                        backgroundColor: isDark ? '#3B0764' : '#EEF2FF',
+                        padding: 10,
+                        borderRadius: BorderRadius.sm,
+                        marginBottom: 6,
+                        flexDirection: 'row',
+                        justifyContent: 'space-between',
+                        alignItems: 'center',
+                      }}
+                    >
+                      <Text style={{ fontSize: 12, fontWeight: '800', color: colors.primary }}>
+                        {bidsByOrder[order.id].length} Ustad Bid(s) Received — Tap to Compare
+                      </Text>
+                      <Ionicons name="chevron-forward" size={16} color={colors.primary} />
+                    </TouchableOpacity>
+                  )}
+
+                  {/* Pending Spare-Parts Approval */}
+                  {(partsByOrder[order.id] || [])
+                    .filter((p) => p.status === 'pending')
+                    .map((part) => (
+                      <View
+                        key={part.id}
+                        style={{
+                          backgroundColor: colors.warningLight,
+                          padding: 10,
+                          borderRadius: BorderRadius.sm,
+                          marginBottom: 6,
+                          gap: 6,
+                        }}
+                      >
+                        <Text style={{ fontSize: 12, fontWeight: '800', color: colors.text }}>
+                          Spare Part Quote: {part.part_name} (+Rs. {Number(part.estimated_cost).toLocaleString()})
+                        </Text>
+                        <View style={{ flexDirection: 'row', gap: 8 }}>
+                          <TouchableOpacity
+                            onPress={() => handleRespondParts(part.id, 'approved')}
+                            style={{ backgroundColor: colors.success, paddingHorizontal: 12, paddingVertical: 5, borderRadius: BorderRadius.sm }}
+                          >
+                            <Text style={{ color: '#FFF', fontSize: 11, fontWeight: '800' }}>Approve</Text>
+                          </TouchableOpacity>
+                          <TouchableOpacity
+                            onPress={() => handleRespondParts(part.id, 'rejected')}
+                            style={{ backgroundColor: colors.danger, paddingHorizontal: 12, paddingVertical: 5, borderRadius: BorderRadius.sm }}
+                          >
+                            <Text style={{ color: '#FFF', fontSize: 11, fontWeight: '800' }}>Reject</Text>
+                          </TouchableOpacity>
+                        </View>
+                      </View>
+                    ))}
+
 
                   {/* Card Footer with Amount & Actions */}
                   <View style={styles.cardFooter}>
@@ -376,9 +609,19 @@ export default function CustomerOrdersScreen() {
                     </View>
 
                     <View style={styles.actionsRow}>
-                      {/* Active Order Actions: Cancel + Postpone */}
+                      {/* Active Order Actions: Chat + Cancel + Postpone */}
                       {isActiveOrder && (
                         <>
+                          {order.provider_id && (
+                            <TouchableOpacity
+                              style={[styles.postponeBtn, { borderColor: colors.primary }]}
+                              onPress={() => setChatOrder(order)}
+                              activeOpacity={0.7}
+                            >
+                              <Ionicons name="chatbubbles-outline" size={15} color={colors.primary} />
+                              <Text style={[styles.postponeBtnText, { color: colors.primary }]}>Chat</Text>
+                            </TouchableOpacity>
+                          )}
                           <TouchableOpacity
                             style={styles.cancelBtn}
                             onPress={() => handleCancelOrder(order.id)}
@@ -422,16 +665,45 @@ export default function CustomerOrdersScreen() {
                         </>
                       )}
 
-                      {/* Completed / Cancelled Actions: Book Again */}
+                      {/* Completed / Cancelled Actions: Rate + 15-Day Warranty + Book Again */}
                       {isPastOrder && (
-                        <TouchableOpacity
-                          style={styles.reorderBtn}
-                          onPress={() => router.push('/(customer)/services')}
-                          activeOpacity={0.8}
-                        >
-                          <Ionicons name="refresh-outline" size={14} color="#FFFFFF" />
-                          <Text style={styles.reorderBtnText}>Book Again</Text>
-                        </TouchableOpacity>
+                        <>
+                          {order.status === 'completed' && !order.customer_rating && order.provider_id && (
+                            <TouchableOpacity
+                              style={[styles.postponeBtn, { borderColor: colors.warning }]}
+                              onPress={() => {
+                                setReviewRating(5);
+                                setReviewComment('');
+                                setReviewOrder(order);
+                              }}
+                              activeOpacity={0.8}
+                            >
+                              <Ionicons name="star" size={14} color={colors.warning} />
+                              <Text style={[styles.postponeBtnText, { color: colors.warning }]}>Rate</Text>
+                            </TouchableOpacity>
+                          )}
+                          {order.status === 'completed' && (
+                            <TouchableOpacity
+                              style={[styles.postponeBtn, { borderColor: colors.success }]}
+                              onPress={() => {
+                                setWarrantyReason('');
+                                setWarrantyOrder(order);
+                              }}
+                              activeOpacity={0.8}
+                            >
+                              <Ionicons name="shield-checkmark-outline" size={14} color={colors.success} />
+                              <Text style={[styles.postponeBtnText, { color: colors.success }]}>15d Warranty</Text>
+                            </TouchableOpacity>
+                          )}
+                          <TouchableOpacity
+                            style={styles.reorderBtn}
+                            onPress={() => router.push('/(customer)/services')}
+                            activeOpacity={0.8}
+                          >
+                            <Ionicons name="refresh-outline" size={14} color="#FFFFFF" />
+                            <Text style={styles.reorderBtnText}>Book Again</Text>
+                          </TouchableOpacity>
+                        </>
                       )}
                     </View>
                   </View>
@@ -587,6 +859,157 @@ export default function CustomerOrdersScreen() {
             </View>
           </View>
         </KeyboardAvoidingView>
+      </Modal>
+
+      {/* Realtime Order Chat Modal */}
+      {chatOrder && (
+        <JobChatModal
+          visible={Boolean(chatOrder)}
+          onClose={() => setChatOrder(null)}
+          orderId={chatOrder.id}
+          orderTitle={chatOrder.service_title}
+          currentUserId={currentCustomerId || 'cust-1'}
+          currentUserName={profile?.full_name || 'Customer'}
+          currentUserRole="customer"
+          peerName={chatOrder.provider_name || 'FixMate Ustad'}
+          peerPhone={chatOrder.customer_phone}
+        />
+      )}
+
+      {/* Compare & Accept Bids Modal */}
+      <Modal
+        visible={Boolean(bidsModalOrder)}
+        transparent
+        animationType="slide"
+        onRequestClose={() => setBidsModalOrder(null)}
+      >
+        <View style={styles.modalOverlay}>
+          <View style={[styles.modalCard, { backgroundColor: colors.surface }]}>
+            <View style={styles.modalHeader}>
+              <Text style={styles.modalTitle}>Compare Ustad Bids</Text>
+              <TouchableOpacity onPress={() => setBidsModalOrder(null)}>
+                <Ionicons name="close" size={22} color={colors.text} />
+              </TouchableOpacity>
+            </View>
+            <ScrollView style={{ maxHeight: 340 }}>
+              {(bidsModalOrder ? bidsByOrder[bidsModalOrder.id] || [] : []).map((bid) => (
+                <View
+                  key={bid.id}
+                  style={{
+                    borderWidth: 1,
+                    borderColor: colors.border,
+                    borderRadius: BorderRadius.md,
+                    padding: 12,
+                    marginBottom: 10,
+                    gap: 4,
+                  }}
+                >
+                  <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+                    <Text style={{ fontWeight: '800', color: colors.text }}>{bid.provider_name}</Text>
+                    <Text style={{ fontWeight: '800', color: colors.success }}>
+                      Rs. {Number(bid.bid_amount).toLocaleString()}
+                    </Text>
+                  </View>
+                  <Text style={{ fontSize: 12, color: colors.textSecondary }}>
+                    ETA: {bid.eta_minutes} mins {bid.note ? `• ${bid.note}` : ''}
+                  </Text>
+                  <TouchableOpacity
+                    onPress={() => handleAcceptBid(bid)}
+                    style={{
+                      marginTop: 6,
+                      backgroundColor: colors.primary,
+                      paddingVertical: 8,
+                      borderRadius: BorderRadius.sm,
+                      alignItems: 'center',
+                    }}
+                  >
+                    <Text style={{ color: '#FFF', fontWeight: '800', fontSize: 12 }}>Accept This Bid</Text>
+                  </TouchableOpacity>
+                </View>
+              ))}
+            </ScrollView>
+          </View>
+        </View>
+      </Modal>
+
+      {/* Post-Job Rating & Review Modal */}
+      <Modal
+        visible={Boolean(reviewOrder)}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setReviewOrder(null)}
+      >
+        <View style={styles.modalOverlay}>
+          <View style={[styles.modalCard, { backgroundColor: colors.surface }]}>
+            <View style={styles.modalHeader}>
+              <Text style={styles.modalTitle}>Rate Your Ustad</Text>
+              <TouchableOpacity onPress={() => setReviewOrder(null)}>
+                <Ionicons name="close" size={22} color={colors.text} />
+              </TouchableOpacity>
+            </View>
+            <View style={{ flexDirection: 'row', justifyContent: 'center', gap: 10, marginVertical: 12 }}>
+              {[1, 2, 3, 4, 5].map((star) => (
+                <TouchableOpacity key={star} onPress={() => setReviewRating(star)}>
+                  <Ionicons
+                    name={star <= reviewRating ? 'star' : 'star-outline'}
+                    size={32}
+                    color={colors.warning}
+                  />
+                </TouchableOpacity>
+              ))}
+            </View>
+            <TextInput
+              style={[styles.textInput, styles.reasonInput, { borderWidth: 1, borderColor: colors.border, borderRadius: BorderRadius.md, padding: 10 }]}
+              placeholder="Share feedback on punctuality, cleanliness & pricing..."
+              placeholderTextColor={colors.textMuted}
+              value={reviewComment}
+              onChangeText={setReviewComment}
+              multiline
+            />
+            <TouchableOpacity
+              onPress={handleSubmitReview}
+              style={[styles.modalConfirmBtn, { marginTop: 12 }]}
+            >
+              <Text style={styles.modalConfirmBtnText}>Submit Review</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </Modal>
+
+      {/* 15-Day Warranty Rework Claim Modal */}
+      <Modal
+        visible={Boolean(warrantyOrder)}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setWarrantyOrder(null)}
+      >
+        <View style={styles.modalOverlay}>
+          <View style={[styles.modalCard, { backgroundColor: colors.surface }]}>
+            <View style={styles.modalHeader}>
+              <Text style={styles.modalTitle}>15-Day Free Warranty Vault</Text>
+              <TouchableOpacity onPress={() => setWarrantyOrder(null)}>
+                <Ionicons name="close" size={22} color={colors.text} />
+              </TouchableOpacity>
+            </View>
+            <Text style={{ fontSize: 12, color: colors.textSecondary, marginBottom: 10 }}>
+              If the same fault recurs within 15 days of completion, file a free rework claim below.
+            </Text>
+            <TextInput
+              style={[styles.textInput, styles.reasonInput, { borderWidth: 1, borderColor: colors.border, borderRadius: BorderRadius.md, padding: 10 }]}
+              placeholder="Describe what recurred..."
+              placeholderTextColor={colors.textMuted}
+              value={warrantyReason}
+              onChangeText={setWarrantyReason}
+              multiline
+            />
+            <TouchableOpacity
+              onPress={handleSubmitWarrantyClaim}
+              style={[styles.modalConfirmBtn, { marginTop: 12, backgroundColor: colors.success }]}
+            >
+              <Text style={styles.modalConfirmBtnText}>File Free Rework Claim</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
       </Modal>
     </SafeAreaView>
   );

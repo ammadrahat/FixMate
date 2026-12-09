@@ -4,6 +4,75 @@ export type ApprovalStatus = 'pending' | 'approved' | 'rejected';
 
 export type JobStatus = 'pending' | 'accepted' | 'in_progress' | 'completed' | 'cancelled' | 'postponed';
 
+export type BookingMode = 'express' | 'bidding';
+
+export interface JobBid {
+  id: string;
+  order_id: string;
+  provider_id: string;
+  provider_name: string;
+  bid_amount: number;
+  eta_minutes: number;
+  note?: string | null;
+  status: 'pending' | 'accepted' | 'rejected';
+  created_at: string;
+}
+
+export interface JobMessage {
+  id: string;
+  order_id: string;
+  sender_id: string;
+  sender_name: string;
+  sender_role: string;
+  body: string;
+  attachment_url?: string | null;
+  created_at: string;
+}
+
+export interface JobPartsRequest {
+  id: string;
+  order_id: string;
+  provider_id: string;
+  part_name: string;
+  estimated_cost: number;
+  photo_url?: string | null;
+  receipt_url?: string | null;
+  status: 'pending' | 'approved' | 'rejected';
+  created_at: string;
+}
+
+export interface JobReview {
+  id: string;
+  order_id: string;
+  customer_id: string;
+  provider_id: string;
+  rating: number;
+  comment?: string | null;
+  created_at: string;
+}
+
+export interface WarrantyClaim {
+  id: string;
+  order_id: string;
+  customer_id: string;
+  provider_id?: string | null;
+  reason: string;
+  photo_url?: string | null;
+  status: 'open' | 'scheduled' | 'resolved' | 'rejected';
+  created_at: string;
+}
+
+export interface AIDiagnosisResult {
+  category: string;
+  suggestedTitle: string;
+  urgency: 'Emergency' | 'Urgent' | 'Standard';
+  likelyPart: string;
+  minPricePkr: number;
+  maxPricePkr: number;
+  advice: string;
+  source?: string;
+}
+
 export interface ProviderService {
   id: string;
   provider_id: string;
@@ -27,6 +96,8 @@ export interface Profile {
   avatar_url?: string | null;
   address?: string | null;
   city?: string | null;
+  expo_push_token?: string | null;
+  preferred_language?: 'en' | 'ur';
   is_root?: boolean;
   created_at?: string;
   updated_at?: string;
@@ -44,6 +115,11 @@ export interface ServiceProvider {
   rating_count: number;
   completed_jobs: number;
   hourly_rate?: number;
+  cnic_number?: string | null;
+  cnic_front_url?: string | null;
+  cnic_back_url?: string | null;
+  verification_badge?: boolean;
+  service_areas?: string[];
   created_at?: string;
   updated_at?: string;
 }
@@ -87,7 +163,18 @@ export interface JobOrder {
   declined_provider_ids?: string[];
   address: string;
   city: string;
+  sector?: string | null;
+  latitude?: number | null;
+  longitude?: number | null;
   amount: number;
+  booking_mode?: BookingMode;
+  photo_urls?: string[];
+  start_otp?: string | null;
+  otp_verified_at?: string | null;
+  before_photo_url?: string | null;
+  after_photo_url?: string | null;
+  warranty_expires_at?: string | null;
+  customer_rating?: number | null;
   created_at: string;
 }
 

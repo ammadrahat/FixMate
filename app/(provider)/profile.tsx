@@ -8,24 +8,75 @@ import {
   Switch,
   Alert,
   Image,
+  Modal,
+  TextInput,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
+import * as ImagePicker from 'expo-image-picker';
 import { Ionicons } from '@expo/vector-icons';
 import { Spacing, BorderRadius, Shadows, ColorsType } from '@/constants/Theme';
 import { useTheme } from '@/context/ThemeContext';
+import { useLanguage } from '@/context/LanguageContext';
 import { Header } from '@/components/Header';
 import { Button } from '@/components/Button';
 import { StatusBadge } from '@/components/StatusBadge';
 import { PhoneVerificationModal } from '@/components/PhoneVerificationModal';
+import { QRBadgeModal } from '@/components/QRBadgeModal';
 import { useAuth } from '@/context/AuthContext';
+import { supabase } from '@/lib/supabase';
 
 export default function ProviderProfileScreen() {
   const { colors, isDark } = useTheme();
+  const { language, toggleLanguage } = useLanguage();
   const styles = useMemo(() => createStyles(colors, isDark), [colors, isDark]);
   const router = useRouter();
-  const { profile, providerData, logout, toggleAvailability, isMockMode, isPhoneVerified, setPhoneVerified } = useAuth();
+  const { user, profile, providerData, logout, toggleAvailability, isMockMode, isPhoneVerified, setPhoneVerified } = useAuth();
   const [phoneModalVisible, setPhoneModalVisible] = useState(false);
+  const [qrModalVisible, setQrModalVisible] = useState(false);
+  const [cnicModalVisible, setCnicModalVisible] = useState(false);
+  const [cnicNumber, setCnicNumber] = useState(providerData?.cnic_number || '');
+  const [cnicFrontUri, setCnicFrontUri] = useState<string | null>(providerData?.cnic_front_url || null);
+  const [cnicBackUri, setCnicBackUri] = useState<string | null>(providerData?.cnic_back_url || null);
+
+  const pickCnicPhoto = async (setter: (uri: string) => void) => {
+    const res = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ImagePicker.MediaTypeOptions.Images,
+      quality: 0.7,
+    });
+    if (!res.canceled && res.assets?.[0]?.uri) {
+      setter(res.assets[0].uri);
+    }
+  };
+
+  const handleSaveCnic = async () => {
+    if (!cnicNumber.trim() || cnicNumber.trim().length < 13) {
+      Alert.alert('Valid CNIC Required', 'Enter your 13-digit CNIC number (e.g. 37405-1234567-1).');
+      return;
+    }
+    try {
+      const uid = user?.id || profile?.id;
+      if (uid && !isMockMode) {
+        const { error } = await supabase
+          .from('service_providers')
+          .update({
+            cnic_number: cnicNumber.trim(),
+            cnic_front_url: cnicFrontUri,
+            cnic_back_url: cnicBackUri,
+            verification_badge: true,
+          })
+          .eq('id', uid);
+        if (error) {
+          Alert.alert('Upload Error', error.message);
+          return;
+        }
+      }
+      setCnicModalVisible(false);
+      Alert.alert('CNIC Submitted! 🛡️', 'Your CNIC documents have been saved for verification.');
+    } catch {
+      Alert.alert('Error', 'Unable to save CNIC details right now.');
+    }
+  };
 
 
   const handleLogout = () => {
@@ -192,6 +243,35 @@ export default function ProviderProfileScreen() {
         <View style={styles.sectionCard}>
           <TouchableOpacity
             style={styles.menuRow}
+            onPress={() => setQrModalVisible(true)}
+          >
+            <Ionicons name="qr-code-outline" size={20} color={colors.primary} />
+            <Text style={styles.menuRowText}>Doorstep QR Verified Ustad Badge</Text>
+            <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={styles.menuRow}
+            onPress={() => setCnicModalVisible(true)}
+          >
+            <Ionicons name="card-outline" size={20} color={colors.success} />
+            <Text style={styles.menuRowText}>CNIC & Background Verification</Text>
+            <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={styles.menuRow}
+            onPress={toggleLanguage}
+          >
+            <Ionicons name="language-outline" size={20} color={colors.primary} />
+            <Text style={styles.menuRowText}>
+              Language: {language === 'ur' ? 'اردو (Urdu)' : 'English'}
+            </Text>
+            <Ionicons name="swap-horizontal-outline" size={18} color={colors.textMuted} />
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={styles.menuRow}
             onPress={() => Alert.alert('Provider Helpdesk', 'FixMate Pro Helpline: 042-111-FIXPRO\nWhatsApp: +92 312 FIXMATE')}
           >
             <Ionicons name="headset-outline" size={20} color={colors.accent} />
@@ -242,6 +322,76 @@ export default function ProviderProfileScreen() {
         title="Verify Provider Phone"
         description="Verify your trade business phone number with free instant OTP to receive customer call notifications and job dispatch alerts."
       />
+
+      <QRBadgeModal
+        visible={qrModalVisible}
+        onClose={() => setQrModalVisible(false)}
+        providerId={user?.id || profile?.id || 'prov-1'}
+        providerName={profile?.full_name || 'Tariq Mehmood'}
+        trade={trade}
+        rating={Number(ratingScore)}
+        completedJobs={completedJobsCount}
+        isCnicVerified={approvalStatus === 'approved'}
+      />
+
+      <Modal
+        visible={cnicModalVisible}
+        transparent
+        animationType="slide"
+        onRequestClose={() => setCnicModalVisible(false)}
+      >
+        <View style={styles.cnicOverlay}>
+          <View style={[styles.cnicCard, { backgroundColor: colors.surface }]}>
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
+              <Text style={{ fontSize: 17, fontWeight: '800', color: colors.text }}>CNIC Verification</Text>
+              <TouchableOpacity onPress={() => setCnicModalVisible(false)}>
+                <Ionicons name="close" size={22} color={colors.text} />
+              </TouchableOpacity>
+            </View>
+            <Text style={{ fontSize: 12, color: colors.textSecondary, marginBottom: 10 }}>
+              Upload your CNIC front & back to earn the Verified Ustad badge and higher customer trust.
+            </Text>
+            <TextInput
+              style={{
+                borderWidth: 1,
+                borderColor: colors.border,
+                borderRadius: BorderRadius.md,
+                paddingHorizontal: 12,
+                paddingVertical: 10,
+                fontSize: 14,
+                color: colors.text,
+                backgroundColor: colors.background,
+                marginBottom: 10,
+              }}
+              value={cnicNumber}
+              onChangeText={setCnicNumber}
+              placeholder="CNIC Number (e.g. 37405-1234567-1)"
+              placeholderTextColor={colors.textMuted}
+            />
+            <View style={{ flexDirection: 'row', gap: 10, marginBottom: 12 }}>
+              <TouchableOpacity
+                style={[styles.cnicPickBtn, { borderColor: colors.primary }]}
+                onPress={() => pickCnicPhoto(setCnicFrontUri)}
+              >
+                <Ionicons name="image-outline" size={18} color={colors.primary} />
+                <Text style={{ fontSize: 12, fontWeight: '700', color: colors.primary }}>
+                  {cnicFrontUri ? 'Front Added ✓' : 'CNIC Front'}
+                </Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={[styles.cnicPickBtn, { borderColor: colors.primary }]}
+                onPress={() => pickCnicPhoto(setCnicBackUri)}
+              >
+                <Ionicons name="image-outline" size={18} color={colors.primary} />
+                <Text style={{ fontSize: 12, fontWeight: '700', color: colors.primary }}>
+                  {cnicBackUri ? 'Back Added ✓' : 'CNIC Back'}
+                </Text>
+              </TouchableOpacity>
+            </View>
+            <Button title="Submit CNIC for Verification" onPress={handleSaveCnic} size="lg" />
+          </View>
+        </View>
+      </Modal>
     </SafeAreaView>
   );
 }
@@ -452,6 +602,27 @@ const createStyles = (colors: ColorsType, isDark: boolean) =>
       fontSize: 10,
       fontWeight: '700',
       color: isDark ? '#6EE7B7' : '#15803D',
+    },
+    cnicOverlay: {
+      flex: 1,
+      backgroundColor: 'rgba(0,0,0,0.5)',
+      justifyContent: 'flex-end',
+    },
+    cnicCard: {
+      borderTopLeftRadius: BorderRadius.xl,
+      borderTopRightRadius: BorderRadius.xl,
+      padding: Spacing.lg,
+    },
+    cnicPickBtn: {
+      flex: 1,
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: 6,
+      paddingVertical: 12,
+      borderRadius: BorderRadius.md,
+      borderWidth: 1,
+      borderStyle: 'dashed',
     },
     verifyBtn: {
       flexDirection: 'row',
