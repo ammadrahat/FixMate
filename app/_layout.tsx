@@ -5,10 +5,11 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect, useMemo } from 'react';
 import 'react-native-reanimated';
 
-import { AuthProvider } from '@/context/AuthContext';
+import { AuthProvider, useAuth } from '@/context/AuthContext';
 import { SyncProvider } from '@/context/SyncContext';
 import { ThemeProvider, useTheme } from '@/context/ThemeContext';
 import { LanguageProvider } from '@/context/LanguageContext';
+import { registerForPushNotificationsAsync } from '@/lib/notifications';
 
 export {
   ErrorBoundary,
@@ -54,6 +55,13 @@ export default function RootLayout() {
 
 function RootLayoutNav() {
   const { colors, isDark } = useTheme();
+  const { user, isMockMode } = useAuth();
+
+  useEffect(() => {
+    if (user?.id && !isMockMode) {
+      registerForPushNotificationsAsync(user.id);
+    }
+  }, [user?.id, isMockMode]);
 
   const navigationTheme = useMemo(
     () => ({
