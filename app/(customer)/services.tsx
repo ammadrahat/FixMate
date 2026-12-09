@@ -57,6 +57,10 @@ function getCategoryIcon(cat: string): keyof typeof Ionicons.glyphMap {
   if (lower.includes('carp')) return 'hammer';
   if (lower.includes('paint')) return 'color-palette';
   if (lower.includes('appliance') || lower.includes('ac') || lower.includes('inverter')) return 'snow';
+  if (lower.includes('geyser') || lower.includes('heat')) return 'flame';
+  if (lower.includes('clean')) return 'sparkles';
+  if (lower.includes('pest')) return 'bug';
+  if (lower.includes('custom')) return 'camera';
   if (lower.includes('mason') || lower.includes('tile')) return 'grid';
   return 'construct';
 }
@@ -198,6 +202,142 @@ const ALL_SERVICES: ServiceDetail[] = [
     duration: '1 - 2 hrs',
     description: 'Repair automatic spinner, pump drain valve, thermostat, and compressor.',
     icon: 'cube',
+  },
+
+  // AC & Cooling
+  {
+    id: 'ac-1',
+    category: 'AC & Cooling',
+    title: 'Split AC Master Jet Service',
+    price: 'Rs. 2,200',
+    duration: '1 hr',
+    description: 'High-pressure indoor/outdoor coil wash, drain flush, and airflow optimization.',
+    icon: 'snow',
+  },
+  {
+    id: 'ac-2',
+    category: 'AC & Cooling',
+    title: 'R-410A / R-32 Gas Refill & Leak Check',
+    price: 'Rs. 3,500',
+    duration: '1 - 2 hrs',
+    description: 'Nitrogen leak test, flare-nut tightening, vacuuming, and refrigerant top-up.',
+    icon: 'snow',
+  },
+  {
+    id: 'ac-3',
+    category: 'AC & Cooling',
+    title: 'Inverter AC PCB & Error Code Fix',
+    price: 'Rs. 2,800',
+    duration: '1 - 2 hrs',
+    description: 'Diagnose E1/E5/F1 errors, outdoor inverter board repair, and sensor replacement.',
+    icon: 'hardware-chip',
+  },
+  {
+    id: 'ac-4',
+    category: 'AC & Cooling',
+    title: 'AC Indoor Water Leak & Drain Unclog',
+    price: 'Rs. 1,200',
+    duration: '45 mins',
+    description: 'Clear blocked drain tray & pipe to stop indoor dripping on walls.',
+    icon: 'water',
+  },
+
+  // Geyser & Heating
+  {
+    id: 'gey-1',
+    category: 'Geyser & Heating',
+    title: 'Instant Gas Geyser Full Servicing',
+    price: 'Rs. 1,500',
+    duration: '45 mins',
+    description: 'Descaling heat exchanger, igniter cleaning, diaphragm & battery check.',
+    icon: 'flame',
+  },
+  {
+    id: 'gey-2',
+    category: 'Geyser & Heating',
+    title: 'Storage Geyser Thermostat & Element Fix',
+    price: 'Rs. 1,800',
+    duration: '1 hr',
+    description: 'Replace faulty electric heating rod, thermostat cutoff, or safety valve.',
+    icon: 'flame',
+  },
+  {
+    id: 'gey-3',
+    category: 'Geyser & Heating',
+    title: 'Gas Burner & Pilot Valve Calibration',
+    price: 'Rs. 1,200',
+    duration: '45 mins',
+    description: 'Fix low-flame, pilot-off, and gas smell issues safely with leak testing.',
+    icon: 'warning',
+  },
+
+  // Home Cleaning
+  {
+    id: 'cln-1',
+    category: 'Home Cleaning',
+    title: '5-Seater Sofa & Carpet Deep Wash',
+    price: 'Rs. 3,000',
+    duration: '2 hrs',
+    description: 'Foam shampoo extraction, stain removal, and vacuum drying at your home.',
+    icon: 'sparkles',
+  },
+  {
+    id: 'cln-2',
+    category: 'Home Cleaning',
+    title: 'Water Tank Sanitization (Underground + Roof)',
+    price: 'Rs. 2,500',
+    duration: '2 hrs',
+    description: 'Sludge dewatering, high-pressure wall scrub, and food-grade chlorine wash.',
+    icon: 'water',
+  },
+  {
+    id: 'cln-3',
+    category: 'Home Cleaning',
+    title: 'Kitchen Grease & Washroom Deep Clean',
+    price: 'Rs. 3,500',
+    duration: '3 hrs',
+    description: 'Range hood degreasing, tile grout descaling, and glass/chrome sanitization.',
+    icon: 'sparkles',
+  },
+
+  // Pest Control
+  {
+    id: 'pst-1',
+    category: 'Pest Control',
+    title: 'Termite Proofing & Wood Injection',
+    price: 'Rs. 4,500',
+    duration: '2 - 3 hrs',
+    description: 'Odorless anti-termite barrier treatment for wardrobes, doors, and skirting.',
+    icon: 'bug',
+  },
+  {
+    id: 'pst-2',
+    category: 'Pest Control',
+    title: 'Cockroach & Ant Gel Treatment',
+    price: 'Rs. 1,800',
+    duration: '45 mins',
+    description: 'No-evacuation kitchen & cabinet gel baiting safe for kids and pets.',
+    icon: 'bug',
+  },
+  {
+    id: 'pst-3',
+    category: 'Pest Control',
+    title: 'Full Home Bed-Bug & Mosquito Fumigation',
+    price: 'Rs. 3,800',
+    duration: '2 hrs',
+    description: 'Residual mist spray across bedrooms, mattresses, and outdoor lawns.',
+    icon: 'shield-checkmark',
+  },
+
+  // Custom Job
+  {
+    id: 'cst-1',
+    category: 'Custom Job',
+    title: 'Handyman Multi-Task Home Visit',
+    price: 'Rs. 1,500',
+    duration: '1 - 2 hrs',
+    description: 'Curtain rods, TV wall mount, shelf drilling, and odd fixes in one visit.',
+    icon: 'camera',
   },
 ];
 
@@ -565,6 +705,14 @@ export default function CustomerServicesScreen() {
                             color={colors.textSecondary}
                           />
                           <Text style={styles.durationText}>{service.duration}</Text>
+                        </View>
+                        <View style={styles.providerBadge}>
+                          <Ionicons
+                            name="shield-checkmark-outline"
+                            size={11}
+                            color={isDark ? '#6EE7B7' : '#15803D'}
+                          />
+                          <Text style={styles.providerBadgeText}>15-Day Warranty</Text>
                         </View>
                         {service.isProviderAd && (
                           <View style={styles.providerBadge}>

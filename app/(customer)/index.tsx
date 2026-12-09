@@ -140,18 +140,23 @@ export default function CustomerHomeScreen() {
           <View style={styles.trustGrid}>
             <View style={[styles.trustItem, { backgroundColor: colors.background, borderColor: colors.border }]}>
               <Ionicons name="shield-checkmark" size={24} color={colors.primary} />
-              <Text style={[styles.trustItemTitle, typography.labelLarge, { color: colors.text }]}>Background Checked</Text>
-              <Text style={[styles.trustItemDesc, typography.bodySmall, { color: colors.textSecondary }]}>100% verified CNIC & skill checks</Text>
+              <Text style={[styles.trustItemTitle, typography.labelLarge, { color: colors.text }]}>QR + CNIC Verified</Text>
+              <Text style={[styles.trustItemDesc, typography.bodySmall, { color: colors.textSecondary }]}>Scan Ustad QR badge at doorstep</Text>
             </View>
             <View style={[styles.trustItem, { backgroundColor: colors.background, borderColor: colors.border }]}>
-              <Ionicons name="cash-outline" size={24} color={colors.success} />
-              <Text style={[styles.trustItemTitle, typography.labelLarge, { color: colors.text }]}>Standard Pricing</Text>
-              <Text style={[styles.trustItemDesc, typography.bodySmall, { color: colors.textSecondary }]}>Pre-approved rate card, no haggling</Text>
+              <Ionicons name="sparkles-outline" size={24} color={colors.success} />
+              <Text style={[styles.trustItemTitle, typography.labelLarge, { color: colors.text }]}>AI Fair Pricing</Text>
+              <Text style={[styles.trustItemDesc, typography.bodySmall, { color: colors.textSecondary }]}>Instant photo quote or competitive bids</Text>
+            </View>
+            <View style={[styles.trustItem, { backgroundColor: colors.background, borderColor: colors.border }]}>
+              <Ionicons name="receipt-outline" size={24} color={colors.accent} />
+              <Text style={[styles.trustItemTitle, typography.labelLarge, { color: colors.text }]}>Live Parts Approval</Text>
+              <Text style={[styles.trustItemDesc, typography.bodySmall, { color: colors.textSecondary }]}>Approve part photos before paying</Text>
             </View>
             <View style={[styles.trustItem, { backgroundColor: colors.background, borderColor: colors.border }]}>
               <Ionicons name="refresh-outline" size={24} color={colors.warning} />
               <Text style={[styles.trustItemTitle, typography.labelLarge, { color: colors.text }]}>15-Day Warranty</Text>
-              <Text style={[styles.trustItemDesc, typography.bodySmall, { color: colors.textSecondary }]}>Before/After proof + free rework guarantee</Text>
+              <Text style={[styles.trustItemDesc, typography.bodySmall, { color: colors.textSecondary }]}>Before/After proof + free rework</Text>
             </View>
           </View>
         </View>

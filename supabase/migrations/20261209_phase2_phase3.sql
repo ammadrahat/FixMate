@@ -456,3 +456,26 @@ GRANT EXECUTE ON FUNCTION public.verify_start_otp(UUID, TEXT, TEXT) TO authentic
 GRANT EXECUTE ON FUNCTION public.complete_job_order(UUID, TEXT) TO authenticated;
 GRANT EXECUTE ON FUNCTION public.submit_job_review(UUID, INTEGER, TEXT) TO authenticated;
 GRANT EXECUTE ON FUNCTION public.respond_parts_request(UUID, TEXT) TO authenticated;
+
+-- 10. Seed New Category Service Ads (Idempotent)
+INSERT INTO public.services (category, title, description, icon, base_price)
+SELECT v.category, v.title, v.description, v.icon, v.base_price
+FROM (VALUES
+    ('AC & Cooling', 'Split AC Master Jet Service', 'High-pressure indoor/outdoor coil wash, drain flush, and airflow optimization.', 'snow-outline', 2200),
+    ('AC & Cooling', 'R-410A / R-32 Gas Refill & Leak Check', 'Nitrogen leak test, flare-nut tightening, vacuuming, and refrigerant top-up.', 'snow-outline', 3500),
+    ('AC & Cooling', 'Inverter AC PCB & Error Code Fix', 'Diagnose E1/E5/F1 errors, outdoor inverter board repair, and sensor replacement.', 'hardware-chip-outline', 2800),
+    ('AC & Cooling', 'AC Indoor Water Leak & Drain Unclog', 'Clear blocked drain tray and pipe to stop indoor dripping on walls.', 'water-outline', 1200),
+    ('Geyser & Heating', 'Instant Gas Geyser Full Servicing', 'Descaling heat exchanger, igniter cleaning, diaphragm and battery check.', 'flame-outline', 1500),
+    ('Geyser & Heating', 'Storage Geyser Thermostat & Element Fix', 'Replace faulty electric heating rod, thermostat cutoff, or safety valve.', 'flame-outline', 1800),
+    ('Geyser & Heating', 'Gas Burner & Pilot Valve Calibration', 'Fix low-flame, pilot-off, and gas smell issues safely with leak testing.', 'warning-outline', 1200),
+    ('Home Cleaning', '5-Seater Sofa & Carpet Deep Wash', 'Foam shampoo extraction, stain removal, and vacuum drying at your home.', 'sparkles-outline', 3000),
+    ('Home Cleaning', 'Water Tank Sanitization (Underground + Roof)', 'Sludge dewatering, high-pressure wall scrub, and food-grade chlorine wash.', 'water-outline', 2500),
+    ('Home Cleaning', 'Kitchen Grease & Washroom Deep Clean', 'Range hood degreasing, tile grout descaling, and glass sanitization.', 'sparkles-outline', 3500),
+    ('Pest Control', 'Termite Proofing & Wood Injection', 'Odorless anti-termite barrier treatment for wardrobes, doors, and skirting.', 'bug-outline', 4500),
+    ('Pest Control', 'Cockroach & Ant Gel Treatment', 'No-evacuation kitchen and cabinet gel baiting safe for kids and pets.', 'bug-outline', 1800),
+    ('Pest Control', 'Full Home Bed-Bug & Mosquito Fumigation', 'Residual mist spray across bedrooms, mattresses, and outdoor lawns.', 'shield-checkmark-outline', 3800),
+    ('Custom Job', 'Handyman Multi-Task Home Visit', 'Curtain rods, TV wall mount, shelf drilling, and odd fixes in one visit.', 'camera-outline', 1500)
+) AS v(category, title, description, icon, base_price)
+WHERE NOT EXISTS (
+    SELECT 1 FROM public.services s WHERE s.category = v.category AND s.title = v.title
+);
