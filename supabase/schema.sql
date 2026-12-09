@@ -789,6 +789,8 @@ BEGIN
 END;
 $$;
 
+DROP FUNCTION IF EXISTS public.complete_job_order(UUID);
+
 CREATE OR REPLACE FUNCTION public.complete_job_order(
     p_order_id UUID,
     p_after_photo_url TEXT DEFAULT NULL
