@@ -10,9 +10,11 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
+import Animated, { FadeInDown } from 'react-native-reanimated';
 import { useTheme } from '@/context/ThemeContext';
 import { useAuth } from '@/context/AuthContext';
 import { useLanguage } from '@/context/LanguageContext';
+import { useHaptics } from '@/hooks/useHaptics';
 import { Spacing, BorderRadius, Shadows } from '@/constants/Theme';
 import { Header } from '@/components/Header';
 import { CategoryCard } from '@/components/CategoryCard';
@@ -25,6 +27,7 @@ export default function CustomerHomeScreen() {
   const { colors, isDark, typography } = useTheme();
   const { profile } = useAuth();
   const { language, toggleLanguage, t } = useLanguage();
+  const { lightImpact } = useHaptics();
   const [searchQuery, setSearchQuery] = useState('');
   const [aiModalVisible, setAiModalVisible] = useState(false);
 
@@ -81,6 +84,47 @@ export default function CustomerHomeScreen() {
           </TouchableOpacity>
         </View>
 
+        {/* Trending #Tag Quick Navigation */}
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={{ gap: 8, marginBottom: Spacing.md }}
+        >
+          {[
+            { label: '#ACService', tag: 'AC', icon: 'snow-outline' as const },
+            { label: '#WaterLeak', tag: 'Leak', icon: 'water-outline' as const },
+            { label: '#Geyser', tag: 'Geyser', icon: 'flame-outline' as const },
+            { label: '#Termite', tag: 'Termite', icon: 'bug-outline' as const },
+            { label: '#UPSWiring', tag: 'UPS', icon: 'flash-outline' as const },
+            { label: '#SofaWash', tag: 'Sofa', icon: 'sparkles-outline' as const },
+          ].map((chip) => (
+            <TouchableOpacity
+              key={chip.label}
+              onPress={() => {
+                lightImpact();
+                router.push({ pathname: '/(customer)/services', params: { tag: chip.tag } });
+              }}
+              style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: 5,
+                paddingHorizontal: 10,
+                paddingVertical: 6,
+                borderRadius: BorderRadius.full,
+                backgroundColor: colors.surface,
+                borderWidth: 1,
+                borderColor: colors.border,
+              }}
+              activeOpacity={0.8}
+            >
+              <Ionicons name={chip.icon} size={13} color={colors.primary} />
+              <Text style={{ fontSize: 12, fontWeight: '700', color: colors.text }}>
+                {chip.label}
+              </Text>
+            </TouchableOpacity>
+          ))}
+        </ScrollView>
+
         {/* Emergency / Fast Booking Banner */}
         <View style={[styles.promoBanner, { backgroundColor: isDark ? colors.surface : '#0F172A', borderColor: colors.border, borderWidth: isDark ? 1 : 0 }]}>
           <View style={styles.promoTextContainer}>
@@ -120,17 +164,22 @@ export default function CustomerHomeScreen() {
             <Text style={[styles.noResultsText, typography.bodyMedium, { color: colors.textSecondary }]}>No services match your search.</Text>
           </View>
         ) : (
-          filteredCategories.map((category) => (
-            <CategoryCard
+          filteredCategories.map((category, idx) => (
+            <Animated.View
               key={category.id}
-              category={category}
-              onPress={() =>
-                router.push({
-                  pathname: '/(customer)/services',
-                  params: { category: category.name },
-                })
-              }
-            />
+              entering={FadeInDown.delay(Math.min(idx, 8) * 35).springify().damping(18)}
+            >
+              <CategoryCard
+                category={category}
+                onPress={() => {
+                  lightImpact();
+                  router.push({
+                    pathname: '/(customer)/services',
+                    params: { category: category.name },
+                  });
+                }}
+              />
+            </Animated.View>
           ))
         )}
 

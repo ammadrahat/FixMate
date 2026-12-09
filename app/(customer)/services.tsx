@@ -18,10 +18,13 @@ import { useLocalSearchParams } from 'expo-router';
 import * as ImagePicker from 'expo-image-picker';
 import * as Location from 'expo-location';
 import { Ionicons } from '@expo/vector-icons';
+import Animated, { FadeInDown, LinearTransition } from 'react-native-reanimated';
 import { Spacing, BorderRadius, Shadows, ColorsType } from '@/constants/Theme';
 import { Header } from '@/components/Header';
 import { EmptyState } from '@/components/EmptyState';
 import { SERVICE_CATEGORIES, TWIN_CITIES_SECTORS } from '@/constants/Categories';
+import { ServiceSpotlightModal } from '@/components/ServiceSpotlightModal';
+import { useHaptics } from '@/hooks/useHaptics';
 import {
   PAKISTAN_CITIES,
   getStoredCustomCities,
@@ -349,14 +352,21 @@ export default function CustomerServicesScreen() {
     aiTitle?: string;
     aiPrice?: string;
     aiDesc?: string;
+    tag?: string;
   }>();
   const { user, profile, isPhoneVerified, setPhoneVerified, isRoot } = useAuth();
   const { createOrder } = useSyncedOrders();
   const { allServices, deleteService } = useSyncedServices();
+  const { selection, lightImpact, success } = useHaptics();
 
   const [selectedCategory, setSelectedCategory] = useState<string>('All');
+  const [activeAttribute, setActiveAttribute] = useState<
+    'all' | 'under_1500' | 'express' | 'warranty' | 'verified' | 'saved'
+  >('all');
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [bookedServiceIds, setBookedServiceIds] = useState<Set<string>>(new Set());
+  const [savedServiceIds, setSavedServiceIds] = useState<Set<string>>(new Set());
+  const [spotlightService, setSpotlightService] = useState<ServiceDetail | null>(null);
 
   // Modal State
   const [modalVisible, setModalVisible] = useState<boolean>(false);
@@ -391,6 +401,9 @@ export default function CustomerServicesScreen() {
   useEffect(() => {
     if (params?.category && typeof params.category === 'string') {
       setSelectedCategory(params.category);
+    }
+    if (params?.tag && typeof params.tag === 'string') {
+      setSearchQuery(params.tag);
     }
     if (params?.aiTitle && typeof params.aiTitle === 'string') {
       const aiSvc: ServiceDetail = {
@@ -492,6 +505,36 @@ export default function CustomerServicesScreen() {
 
   const allAvailableServices = [...liveProviderAds, ...ALL_SERVICES];
 
+  const toggleSaveService = (serviceId: string) => {
+    setSavedServiceIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(serviceId)) {
+        next.delete(serviceId);
+      } else {
+        next.add(serviceId);
+      }
+      return next;
+    });
+  };
+
+  const ATTRIBUTE_FILTERS = [
+    { key: 'all' as const, label: 'All Ads', icon: 'apps-outline' as const },
+    { key: 'under_1500' as const, label: 'Under Rs. 1,500', icon: 'pricetag-outline' as const },
+    { key: 'express' as const, label: '45m Express', icon: 'flash-outline' as const },
+    { key: 'warranty' as const, label: '15-Day Warranty', icon: 'shield-checkmark-outline' as const },
+    { key: 'verified' as const, label: 'Verified Pros', icon: 'checkmark-done-outline' as const },
+    { key: 'saved' as const, label: `Saved (${savedServiceIds.size})`, icon: 'heart-outline' as const },
+  ];
+
+  const TRENDING_TAGS = [
+    { label: '#ACService', query: 'AC' },
+    { label: '#WaterLeak', query: 'Leak' },
+    { label: '#Geyser', query: 'Geyser' },
+    { label: '#Termite', query: 'Termite' },
+    { label: '#UPSWiring', query: 'UPS' },
+    { label: '#SofaWash', query: 'Sofa' },
+  ];
+
   const filtered = allAvailableServices.filter((item) => {
     const matchesCategory =
       selectedCategory === 'All' || item.category === selectedCategory;
@@ -500,7 +543,15 @@ export default function CustomerServicesScreen() {
       item.description.toLowerCase().includes(searchQuery.toLowerCase()) ||
       item.category.toLowerCase().includes(searchQuery.toLowerCase()) ||
       Boolean(item.provider_name && item.provider_name.toLowerCase().includes(searchQuery.toLowerCase()));
-    return matchesCategory && matchesQuery;
+
+    const numericPrice = parseInt(item.price.replace(/[^0-9]/g, ''), 10) || 0;
+    let matchesAttr = true;
+    if (activeAttribute === 'under_1500') matchesAttr = numericPrice > 0 && numericPrice <= 1500;
+    else if (activeAttribute === 'express') matchesAttr = item.duration.includes('min') || item.duration.includes('1 hr');
+    else if (activeAttribute === 'verified') matchesAttr = Boolean(item.isProviderAd);
+    else if (activeAttribute === 'saved') matchesAttr = savedServiceIds.has(item.id);
+
+    return matchesCategory && matchesQuery && matchesAttr;
   });
 
 
@@ -615,7 +666,10 @@ export default function CustomerServicesScreen() {
                   styles.categoryTab,
                   selectedCategory === cat && styles.categoryTabActive,
                 ]}
-                onPress={() => setSelectedCategory(cat)}
+                onPress={() => {
+                  selection();
+                  setSelectedCategory(cat);
+                }}
               >
                 <Text
                   style={[
@@ -629,6 +683,90 @@ export default function CustomerServicesScreen() {
             ))}
           </ScrollView>
         </View>
+
+        {/* Attribute & Tag Filter Navigation */}
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={{ gap: 8, paddingBottom: 8 }}
+        >
+          {ATTRIBUTE_FILTERS.map((attr) => {
+            const active = activeAttribute === attr.key;
+            return (
+              <TouchableOpacity
+                key={attr.key}
+                onPress={() => {
+                  selection();
+                  setActiveAttribute(attr.key);
+                }}
+                style={{
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  gap: 5,
+                  paddingHorizontal: 10,
+                  paddingVertical: 6,
+                  borderRadius: BorderRadius.full,
+                  borderWidth: 1,
+                  borderColor: active ? colors.accent : colors.border,
+                  backgroundColor: active ? colors.accentLight : colors.surface,
+                }}
+              >
+                <Ionicons
+                  name={attr.icon}
+                  size={13}
+                  color={active ? colors.accent : colors.textSecondary}
+                />
+                <Text
+                  style={{
+                    fontSize: 11,
+                    fontWeight: '700',
+                    color: active ? colors.accent : colors.textSecondary,
+                  }}
+                >
+                  {attr.label}
+                </Text>
+              </TouchableOpacity>
+            );
+          })}
+        </ScrollView>
+
+        {/* Trending #Tags Strip */}
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={{ gap: 6, paddingBottom: 10 }}
+        >
+          {TRENDING_TAGS.map((tag) => {
+            const isTagActive = searchQuery.toLowerCase() === tag.query.toLowerCase();
+            return (
+              <TouchableOpacity
+                key={tag.label}
+                onPress={() => {
+                  lightImpact();
+                  setSearchQuery(isTagActive ? '' : tag.query);
+                }}
+                style={{
+                  paddingHorizontal: 9,
+                  paddingVertical: 4,
+                  borderRadius: BorderRadius.sm,
+                  backgroundColor: isTagActive ? colors.primary : colors.background,
+                  borderWidth: 1,
+                  borderColor: isTagActive ? colors.primary : colors.border,
+                }}
+              >
+                <Text
+                  style={{
+                    fontSize: 11,
+                    fontWeight: '700',
+                    color: isTagActive ? '#FFFFFF' : colors.primary,
+                  }}
+                >
+                  {tag.label}
+                </Text>
+              </TouchableOpacity>
+            );
+          })}
+        </ScrollView>
 
         {/* Custom Job & Bidding Banner */}
         <TouchableOpacity
@@ -683,17 +821,45 @@ export default function CustomerServicesScreen() {
               }}
             />
           ) : (
-            filtered.map((service) => {
+            filtered.map((service, idx) => {
               const isBooked = bookedServiceIds.has(service.id);
+              const isSaved = savedServiceIds.has(service.id);
 
               return (
-                <View key={service.id} style={[styles.serviceCard, Shadows.card]}>
+                <Animated.View
+                  key={service.id}
+                  entering={FadeInDown.delay(Math.min(idx, 8) * 35).springify().damping(18)}
+                  layout={LinearTransition.springify().damping(18)}
+                  style={[styles.serviceCard, Shadows.card]}
+                >
+                  <TouchableOpacity
+                    activeOpacity={0.9}
+                    onPress={() => {
+                      lightImpact();
+                      setSpotlightService(service);
+                    }}
+                  >
                   <View style={styles.serviceHeader}>
                     <View style={styles.serviceIconCircle}>
                       <Ionicons name={service.icon} size={22} color={colors.primary} />
                     </View>
                     <View style={styles.serviceMeta}>
-                      <Text style={styles.serviceTitle}>{service.title}</Text>
+                      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+                        <Text style={[styles.serviceTitle, { flex: 1 }]}>{service.title}</Text>
+                        <TouchableOpacity
+                          onPress={() => {
+                            success();
+                            toggleSaveService(service.id);
+                          }}
+                          hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                        >
+                          <Ionicons
+                            name={isSaved ? 'heart' : 'heart-outline'}
+                            size={18}
+                            color={isSaved ? colors.danger : colors.textMuted}
+                          />
+                        </TouchableOpacity>
+                      </View>
                       <View style={styles.tagRow}>
                         <View style={styles.categoryPill}>
                           <Text style={styles.categoryPillText}>{service.category}</Text>
@@ -731,6 +897,7 @@ export default function CustomerServicesScreen() {
                   </View>
 
                   <Text style={styles.serviceDesc}>{service.description}</Text>
+                  </TouchableOpacity>
 
                   <View style={styles.serviceFooter}>
                     <View>
@@ -780,7 +947,7 @@ export default function CustomerServicesScreen() {
                       </TouchableOpacity>
                     </View>
                   </View>
-                </View>
+                </Animated.View>
               );
             })
           )}
@@ -1138,6 +1305,17 @@ export default function CustomerServicesScreen() {
             `Your number ${verifiedNumber} has been successfully verified. Priority booking is now active.`
           );
         }}
+      />
+
+      <ServiceSpotlightModal
+        visible={Boolean(spotlightService)}
+        service={spotlightService}
+        allServices={filtered}
+        isSaved={spotlightService ? savedServiceIds.has(spotlightService.id) : false}
+        onToggleSave={toggleSaveService}
+        onSelectService={(svc) => setSpotlightService(svc)}
+        onBook={(svc) => handleOpenBookingModal(svc)}
+        onClose={() => setSpotlightService(null)}
       />
     </SafeAreaView>
   );

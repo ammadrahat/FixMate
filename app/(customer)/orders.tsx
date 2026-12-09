@@ -15,7 +15,9 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
+import Animated, { FadeInDown, LinearTransition } from 'react-native-reanimated';
 import { Spacing, BorderRadius, Shadows, ColorsType } from '@/constants/Theme';
+import { SwipeableActionRow } from '@/components/SwipeableActionRow';
 import { useTheme } from '@/context/ThemeContext';
 import { Header } from '@/components/Header';
 import { EmptyState } from '@/components/EmptyState';
@@ -414,7 +416,7 @@ export default function CustomerOrdersScreen() {
               onActionPress={() => router.push('/(customer)/services')}
             />
           ) : (
-            filteredOrders.map((order) => {
+            filteredOrders.map((order, idx) => {
               const isPostponed = order.status === 'postponed';
               const isActiveOrder =
                 order.status === 'pending' ||
@@ -424,14 +426,39 @@ export default function CustomerOrdersScreen() {
                 order.status === 'completed' || order.status === 'cancelled';
 
               return (
-                <View
+                <Animated.View
                   key={order.id}
-                  style={[
-                    styles.orderCard,
-                    isPostponed && styles.orderCardPostponed,
-                    Shadows.card,
-                  ]}
+                  entering={FadeInDown.delay(Math.min(idx, 8) * 35).springify().damping(18)}
+                  layout={LinearTransition.springify().damping(18)}
+                  style={{ marginBottom: Spacing.md }}
                 >
+                  <SwipeableActionRow
+                    enabled={isActiveOrder || isPostponed}
+                    leftAction={
+                      isActiveOrder
+                        ? {
+                            label: 'Chat',
+                            icon: 'chatbubble-ellipses-outline',
+                            color: colors.primary,
+                            onTrigger: () => setChatOrder(order),
+                          }
+                        : undefined
+                    }
+                    rightAction={{
+                      label: isPostponed ? 'Reschedule' : 'Postpone',
+                      icon: 'calendar-outline',
+                      color: colors.warning,
+                      onTrigger: () => handleOpenPostponeModal(order),
+                    }}
+                  >
+                    <View
+                      style={[
+                        styles.orderCard,
+                        isPostponed && styles.orderCardPostponed,
+                        Shadows.card,
+                        { marginBottom: 0 },
+                      ]}
+                    >
                   <View style={styles.cardHeader}>
                     <View style={styles.orderIdBox}>
                       <Text style={styles.orderIdText}>#{order.id}</Text>
@@ -707,7 +734,9 @@ export default function CustomerOrdersScreen() {
                       )}
                     </View>
                   </View>
-                </View>
+                    </View>
+                  </SwipeableActionRow>
+                </Animated.View>
               );
             })
           )}

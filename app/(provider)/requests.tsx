@@ -16,7 +16,9 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
+import Animated, { FadeInDown, LinearTransition } from 'react-native-reanimated';
 import { Spacing, BorderRadius, Shadows, ColorsType } from '@/constants/Theme';
+import { SwipeableActionRow } from '@/components/SwipeableActionRow';
 import { useTheme } from '@/context/ThemeContext';
 import { Header } from '@/components/Header';
 import { EmptyState } from '@/components/EmptyState';
@@ -179,8 +181,31 @@ export default function ProviderRequestsScreen() {
               onActionPress={refreshOrders}
             />
           ) : (
-            pendingRequests.map((item) => (
-              <View key={item.id} style={[styles.card, Shadows.card]}>
+            pendingRequests.map((item, idx) => (
+              <Animated.View
+                key={item.id}
+                entering={FadeInDown.delay(Math.min(idx, 8) * 35).springify().damping(18)}
+                layout={LinearTransition.springify().damping(18)}
+                style={{ marginBottom: Spacing.md }}
+              >
+                <SwipeableActionRow
+                  leftAction={{
+                    label: item.booking_mode === 'bidding' ? 'Submit Bid' : 'Accept',
+                    icon: item.booking_mode === 'bidding' ? 'pricetag-outline' : 'checkmark-circle-outline',
+                    color: item.booking_mode === 'bidding' ? colors.accent : colors.success,
+                    onTrigger: () =>
+                      item.booking_mode === 'bidding'
+                        ? handleOpenBidModal(item)
+                        : handleAccept(item.id, item.customer_name),
+                  }}
+                  rightAction={{
+                    label: 'Pass',
+                    icon: 'close-circle-outline',
+                    color: colors.danger,
+                    onTrigger: () => handleDecline(item.id),
+                  }}
+                >
+                  <View style={[styles.card, Shadows.card, { marginBottom: 0 }]}>
                 <View style={styles.cardHeader}>
                   <View style={styles.customerBox}>
                     <Text style={styles.customerName}>
@@ -310,7 +335,9 @@ export default function ProviderRequestsScreen() {
                     </TouchableOpacity>
                   )}
                 </View>
-              </View>
+                  </View>
+                </SwipeableActionRow>
+              </Animated.View>
             ))
           )}
         </ScrollView>
